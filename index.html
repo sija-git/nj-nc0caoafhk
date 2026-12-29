@@ -38,46 +38,24 @@
 </header>
 
 <main id="app">
-  <!-- AVATAR INTRO -->
+  <!-- LANDING: Captain Taym's video message (media/intro/, made by encode_intro.sh). Screen name stays "avatar" for saved progress. -->
   <section class="screen" id="s-avatar">
-    <div class="bubble" id="bubble" role="button" tabindex="0" aria-live="polite" aria-label="Next line">
-      <p class="bubble-text" id="bubble-text"></p>
-      <span class="tap-cue" id="tap-cue" aria-hidden="true">tap ›</span>
-    </div>
-    <div class="avatar-wrap">
-      <div class="avatar" id="avatar">
-        <img class="av-img" id="av-idle" alt="" hidden>
-        <img class="av-img av-hand" id="av-hand" alt="" aria-hidden="true" hidden>
-        <svg class="av-svg" id="av-svg" viewBox="0 0 240 300" role="img" aria-label="Sijhah waving">
-          <g class="av-arm"><path d="M178 238c10-20 22-44 30-70" stroke="#c98b5f" stroke-width="17" stroke-linecap="round" fill="none"/>
-            <path d="M170 250l18-24 16 12-12 22z" fill="#9fd3c1"/>
-            <g fill="#c98b5f"><ellipse cx="211" cy="155" rx="15" ry="17"/><rect x="197" y="126" width="7" height="22" rx="3.5" transform="rotate(-14 200 137)"/><rect x="205" y="121" width="7" height="24" rx="3.5"/><rect x="214" y="123" width="7" height="23" rx="3.5" transform="rotate(10 217 134)"/><rect x="222" y="132" width="6.5" height="20" rx="3.2" transform="rotate(22 225 142)"/><rect x="188" y="148" width="7" height="18" rx="3.5" transform="rotate(-50 191 157)"/></g></g>
-          <path d="M34 300c0-52 34-82 86-82s86 30 86 82z" fill="#9fd3c1"/>
-          <g stroke="#e6f5ef" stroke-width="3" opacity=".8"><path d="M40 262h160M36 280h168M50 245h140"/></g>
-          <rect x="106" y="186" width="28" height="36" rx="10" fill="#b97d53"/>
-          <path d="M98 220l22 26 22-26-8-8-14 14-14-14z" fill="#bfe5d6"/><path d="M120 246v40" stroke="#86bfab" stroke-width="2"/><circle cx="120" cy="260" r="2.6" fill="#86bfab"/><circle cx="120" cy="274" r="2.6" fill="#86bfab"/>
-          <ellipse cx="69" cy="134" rx="9" ry="12" fill="#c08156"/><ellipse cx="171" cy="134" rx="9" ry="12" fill="#c08156"/>
-          <ellipse cx="120" cy="130" rx="52" ry="60" fill="#c98b5f"/>
-          <path d="M70 140c2 34 22 58 50 58s48-24 50-58c-6 14-12 22-18 26-8-8-20-10-32-10s-24 2-32 10c-6-4-12-12-18-26z" fill="#2a2120"/>
-          <path d="M104 166c8 7 24 7 32 0-2 10-8 15-16 15s-14-5-16-15z" fill="#fff"/>
-          <g fill="#231b1b"><circle cx="80" cy="96" r="16"/><circle cx="98" cy="80" r="19"/><circle cx="122" cy="74" r="20"/><circle cx="146" cy="80" r="19"/><circle cx="162" cy="97" r="15"/><circle cx="72" cy="114" r="9"/><circle cx="168" cy="114" r="9"/><circle cx="110" cy="66" r="12"/><circle cx="136" cy="65" r="12"/></g>
-          <path d="M94 113q9-5 18 0M128 113q9-5 18 0" stroke="#231b1b" stroke-width="4" stroke-linecap="round" fill="none"/>
-          <g class="av-eyes"><ellipse cx="102" cy="131" rx="7" ry="7.5" fill="#fff"/><ellipse cx="138" cy="131" rx="7" ry="7.5" fill="#fff"/><circle cx="103" cy="132" r="4.6" fill="#2b1d17"/><circle cx="139" cy="132" r="4.6" fill="#2b1d17"/><circle cx="104.6" cy="130.4" r="1.5" fill="#fff"/><circle cx="140.6" cy="130.4" r="1.5" fill="#fff"/></g>
-          <g class="av-lids" fill="#c98b5f"><rect x="93" y="122" width="18" height="18" rx="6"/><rect x="129" y="122" width="18" height="18" rx="6"/></g>
-          <g stroke="#3b302f" stroke-width="3.6" fill="rgba(255,255,255,.12)"><rect x="86" y="119" width="32" height="25" rx="8"/><rect x="122" y="119" width="32" height="25" rx="8"/></g><path d="M118 128h4M86 126l-14-3M154 126l14-3" stroke="#3b302f" stroke-width="3.2"/>
-          <path d="M117 140q3 12 6 0" stroke="#a86f48" stroke-width="2.4" fill="none" stroke-linecap="round"/>
-          <ellipse cx="88" cy="152" rx="8" ry="4.5" fill="#e48f8f" opacity=".35"/><ellipse cx="152" cy="152" rx="8" ry="4.5" fill="#e48f8f" opacity=".35"/>
-        </svg>
+    <figure class="polaroid taym-film" id="taym-film">
+      <span class="ptape" aria-hidden="true"></span>
+      <span class="ptape ptape-b" aria-hidden="true"></span>
+      <div class="film" id="film">
+        <video id="intro-video" src="media/intro/captain-taym-intro.mp4" poster="media/intro/captain-taym-poster.jpg"
+          playsinline webkit-playsinline preload="metadata" aria-label="Video message from baby Captain Taym"></video>
+        <img class="film-still" id="film-still" src="media/intro/captain-taym-poster.jpg" width="720" height="1280" alt="" aria-hidden="true" decoding="async">
+        <button class="film-play" id="intro-play" type="button"><span class="fp-ico" aria-hidden="true">▶</span><span id="intro-play-label">Tap to hear Taym</span></button>
+        <p class="film-fail" id="film-fail" hidden>Taym's video is taking a little nap 😴<br>Tap Start, Mama!</p>
       </div>
-      <span class="av-shadow" aria-hidden="true"></span>
-      <span class="av-heart h1" aria-hidden="true">♥</span><span class="av-heart h2" aria-hidden="true">♥</span><span class="av-heart h3" aria-hidden="true">♥</span>
+      <figcaption class="hand">a message from Captain Taym ✈️</figcaption>
+    </figure>
+    <div class="land-actions">
+      <button class="btn ghost" id="av-skip" type="button">Skip to the hunt ›</button>
+      <button class="btn primary" id="av-start" type="button" hidden>Let's go, Mama!</button>
     </div>
-    <ol class="line-dots" id="line-dots" aria-hidden="true"></ol>
-    <div class="av-actions">
-      <button class="voice-btn" id="voice-btn" type="button" hidden><span class="vb-ico" aria-hidden="true">▶</span><span id="voice-label">Tap to hear my voice</span></button>
-      <button class="skip-btn" id="av-skip" type="button">Skip ›</button>
-    </div>
-    <button class="btn primary" id="av-start" type="button">Start the hunt</button>
   </section>
 
   <!-- INTRO: one idea, every treasure = a gift + a secret number -->
@@ -179,12 +157,21 @@
 
 <div class="overlay" id="o-clue" hidden>
   <div class="modal">
+    <div class="clue-row">
     <figure class="polaroid clue-pol" id="clue-pol">
       <span class="ptape" aria-hidden="true"></span>
       <span class="sticker" aria-hidden="true">🗝️</span>
       <div class="ph" id="clue-ph"><img id="clue-img" alt="" decoding="async"></div>
       <figcaption class="hand" id="clue-cap"></figcaption>
     </figure>
+    <!-- Taym's own corner: he counts the treasures (1-5 only, never the box numbers). Art: media/intro/taym-corner.jpg -->
+    <div class="taym-pop" id="taym-pop">
+      <p class="taym-say" id="taym-say"></p>
+      <div class="taym" role="img" aria-label="Baby Taym cheering">
+        <img class="taym-face" id="taym-face" src="media/intro/taym-corner.jpg" width="240" height="240" alt="" decoding="async">
+      </div>
+    </div>
+    </div>
     <p class="hand modal-kicker" id="clue-kicker">You got it!</p>
     <p class="bold clue-text" id="clue-text"></p>
     <button class="btn primary" id="found">Found it</button>

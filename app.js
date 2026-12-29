@@ -47,20 +47,14 @@
   var LEVELS = ["The tricky one", "Just for us"];
   var REMINDER = "Got the secret number from the box? Save it somewhere safe 🔐 A surprise is waiting at the end.";
   var CODE_HINT = "💍 Hint: These 8 numbers are the day I first saw you in person, at Leto Cafe in Dubai Mall. The day everything began.";
-  // Avatar intro lines (exact wording from Sijhah)
-  var LINES = [
-    "Hey Safiya! 👋 Happy anniversary, my dear ❤️",
-    "I made you a little treasure hunt today.",
-    "There are 5 treasures hidden around the house. Answer two little questions about us to find each one.",
-    "Every treasure has a gift and a secret number, so keep the numbers safe 🔐",
-    "Find all 5, enter your code, and a big surprise is waiting for you at the end.",
-    "Ready? Let's go!"
+  // Baby Taym counts the treasures on each clue card (exact wording from Sijhah). Counts 1-5 only, never box numbers.
+  var TAYM_LINES = [
+    "Mama! Mama! 1! 🎉",
+    "Mama! 2!",
+    "Mama! Mama! 3!",
+    "4! Mama! 👏",
+    "5! Yay Mama! ❤️"
   ];
-  // Avatar art: first file that loads wins. See NOTES.md "Avatar".
-  // Transparent PNGs are shown as is; a JPG on a plain backdrop is keyed out on a canvas.
-  var AV_ART = ["avatar/sijhah.png", "avatar/sijhah-wave.png", "avatar/avatar-wave.png", "avatar/avatar-wave.jpg"];
-  var AV_HAND = "avatar/avatar-wave.png"; // hand/forearm geometry in style.css is mapped to this exact image
-  var AV_VOICE = "avatar/intro-voice.m4a";
   // One polaroid per clue (media/ = optimized copies, see NOTES.md "Photos")
   var CLUE_PHOTOS = [
     { src: "media/step1-desert-dunes.webp", w: 540, h: 720, cap: "dune days, Dubai 🐪", alt: "Us on the desert dunes" },
@@ -179,7 +173,7 @@
     try { L = path.getTotalLength(); } catch (e) {}
     if (!L) return;
     cancelAnimationFrame(routeRaf);
-    // Hidden route (avatar/intro/video) or reduced motion: jump. Otherwise glide along the curve.
+    // Hidden route (landing, intro, video) or reduced motion: jump. Otherwise glide along the curve.
     var visible = $("route").offsetParent !== null;
     if (!markerPlaced || reduce || !visible || Math.abs(f - routeF) < 0.001) {
       placeMarker(path, L, f); routeF = f; markerPlaced = markerPlaced || visible; return;
@@ -222,10 +216,10 @@
 
   function render() {
     clearTimeout(hintTimer); cancelAnimationFrame(lockRaf);
-    hideOverlays(); stopAvatar();
+    hideOverlays(); stopIntro();
     renderRoute();
     var s = state.screen;
-    if (s === "avatar") { showScreen("avatar"); startAvatar(); return; }
+    if (s === "avatar") { showScreen("avatar"); startLanding(); return; }
     if (s === "intro") { showScreen("intro"); return; }
     if (s === "code") { showScreen("code"); renderCode(); setTimeout(function () { openHint(CODE_HINT); }, 700); return; }
     if (s === "video") { showScreen("video"); renderVideo(false); return; }
@@ -308,6 +302,8 @@
     img.width = ph.w; img.height = ph.h; img.alt = ph.alt;
     if (img.getAttribute("src") !== ph.src) img.src = ph.src;
     $("clue-cap").textContent = ph.cap;
+    $("taym-say").textContent = TAYM_LINES[state.step];
+    var ap = $("taym-pop"); ap.classList.remove("pop"); void ap.offsetWidth; ap.classList.add("pop");
     $("o-clue").hidden = false;
   }
   function showReminder() {
@@ -381,151 +377,62 @@
     }
   }
 
-  // ---------- Avatar intro ----------
-  var av = { i: 0, pos: 0, chars: [], typing: false, t: null, auto: null, waveT: null, done: false };
-  var avArt = null;
-  function graphemes(str) {
-    if (window.Intl && Intl.Segmenter) {
-      var out = []; var it = new Intl.Segmenter("en", { granularity: "grapheme" }).segment(str);
-      for (var seg of it) out.push(seg.segment); return out;
-    }
-    return Array.from(str);
+  // ---------- Landing: Captain Taym's video message ----------
+  // Poster first with a big "Tap to hear Taym" button; it plays inline with sound only after her tap.
+  // "Skip to the hunt" is always there; when the video ends it becomes "Let's go, Mama!". The video is paused whenever
+  // the landing is left (skip, start, reset, any render) or the page is hidden, so two tracks never play together.
+  var IV = $("intro-video"), film = $("film"), ivFailed = false;
+  function introDone(failed) {
+    $("av-skip").hidden = true; $("av-start").hidden = false;
+    $("av-start").classList.toggle("ready", !failed);
   }
-  function renderDots() {
-    var html = "";
-    for (var k = 0; k < LINES.length; k++) html += '<li class="' + (k < av.i ? "seen" : k === av.i ? "now" : "") + '"></li>';
-    $("line-dots").innerHTML = html;
+  function startLanding() {
+    if (IV.played && IV.played.length) try { IV.load(); } catch (e) {}   // back to the poster after a replay/reset
+    film.classList.remove("playing", "ended");
+    $("intro-play-label").textContent = "Tap to hear Taym";
+    $("intro-play").hidden = ivFailed;
+    $("av-skip").hidden = ivFailed; $("av-start").hidden = !ivFailed;
+    $("av-start").classList.remove("ready");
   }
-  function wave() {
-    var a = $("avatar"); a.classList.remove("waving"); void a.offsetWidth; a.classList.add("waving");
-    clearTimeout(av.waveT); av.waveT = setTimeout(function () { a.classList.remove("waving"); }, 2200);
+  function stopIntro() { try { if (!IV.paused) IV.pause(); } catch (e) {} }
+  function introFail() {
+    if (ivFailed) return;
+    ivFailed = true; film.classList.add("failed"); film.classList.remove("playing");
+    $("intro-play").hidden = true; $("film-fail").hidden = false;
+    introDone(true);
   }
-  function startAvatar() {
-    av.done = false; av.i = 0; $("bubble").classList.remove("last");
-    $("av-start").classList.remove("show"); $("av-skip").hidden = false;
-    var a = $("avatar"); a.classList.remove("pop"); void a.offsetWidth; a.classList.add("pop");
-    setTimeout(wave, reduce ? 0 : 500);
-    typeLine(0, reduce ? 0 : 750);
-  }
-  function stopAvatar() {
-    clearTimeout(av.t); clearTimeout(av.auto); av.typing = false;
-    var v = $("intro-voice"); if (v && !v.paused) try { v.pause(); } catch (e) {}
-  }
-  function typeLine(i, delay) {
-    clearTimeout(av.t); clearTimeout(av.auto);
-    av.i = i; av.chars = graphemes(LINES[i]); av.pos = 0; renderDots();
-    var b = $("bubble"), txt = $("bubble-text");
-    b.classList.remove("complete"); txt.textContent = "";
-    b.classList.toggle("long", LINES[i].length > 80); // v2 line 3: smaller script so it fits in 3 lines
-    if (i === LINES.length - 1) wave();
-    if (reduce) { finishLine(); return; }
-    av.typing = true; b.classList.add("typing");
-    av.t = setTimeout(function step() {
-      av.pos++;
-      txt.textContent = av.chars.slice(0, av.pos).join("");
-      if (av.pos >= av.chars.length) { finishLine(); return; }
-      var ch = av.chars[av.pos - 1];
-      av.t = setTimeout(step, /[.!?]/.test(ch) ? 260 : /[,]/.test(ch) ? 140 : 34);
-    }, delay || 0);
-  }
-  function finishLine() {
-    clearTimeout(av.t); av.typing = false;
-    var b = $("bubble"); b.classList.remove("typing"); b.classList.add("complete");
-    $("bubble-text").textContent = LINES[av.i];
-    if (av.i === LINES.length - 1) { showStart(); return; }
-    av.auto = setTimeout(function () { typeLine(av.i + 1); }, (reduce ? 3000 : 1500) + LINES[av.i].length * (reduce ? 45 : 22));
-  }
-  function showStart() {
-    av.done = true; av.i = LINES.length - 1; renderDots();
-    $("bubble").classList.add("complete", "last");
-    $("av-skip").hidden = true; $("av-start").classList.add("show");
-  }
-  function bubbleTap() {
-    if (av.done) return;
-    if (av.typing) finishLine(); else typeLine(av.i + 1);
-  }
-  function skipAvatar() { clearTimeout(av.t); clearTimeout(av.auto); av.typing = false; typeLine(LINES.length - 1); finishLine(); }
-
-  // Load avatar art if present; otherwise keep the SVG placeholder.
-  function probeImg(list, cb) {
-    var k = 0;
-    (function next() {
-      if (k >= list.length) return cb(null);
-      var src = list[k++], im = new Image();
-      im.onload = function () { cb(src); }; im.onerror = next; im.src = src;
-    })();
-  }
-  // Plain-background art (e.g. a cream backdrop): flood-fill the background from the edges to transparency
-  // so he stands on the paper. Only used for non-PNG art. Falls back to a soft mask.
-  function keyOut(src, img) {
-    var im = new Image();
-    im.onload = function () {
-      try {
-        var sc = Math.min(1, 760 / im.naturalHeight), W = Math.round(im.naturalWidth * sc), H = Math.round(im.naturalHeight * sc);
-        var c = document.createElement("canvas"); c.width = W; c.height = H;
-        var g = c.getContext("2d"); g.drawImage(im, 0, 0, W, H);
-        var d = g.getImageData(0, 0, W, H), px = d.data, n = W * H;
-        var corners = [0, W - 1, (H - 1) * W, n - 1], bg = [0, 0, 0], k;
-        if (px[3] < 250 && px[(n - 1) * 4 + 3] < 250) { img.src = src; img.classList.add("keyed"); return; } // already transparent
-        for (k = 0; k < 4; k++) { bg[0] += px[corners[k] * 4] / 4; bg[1] += px[corners[k] * 4 + 1] / 4; bg[2] += px[corners[k] * 4 + 2] / 4; }
-        var dist = function (i) { var o = i * 4; return Math.abs(px[o] - bg[0]) + Math.abs(px[o + 1] - bg[1]) + Math.abs(px[o + 2] - bg[2]); };
-        var TOL = 48, mark = new Uint8Array(n), stack = [];
-        for (k = 0; k < W; k++) { stack.push(k, n - W + k); }
-        for (k = 0; k < H; k++) { stack.push(k * W, k * W + W - 1); }
-        while (stack.length) {
-          var i = stack.pop();
-          if (mark[i] || dist(i) > TOL) continue;
-          mark[i] = 1;
-          var x = i % W;
-          if (x > 0) stack.push(i - 1); if (x < W - 1) stack.push(i + 1);
-          if (i >= W) stack.push(i - W); if (i < n - W) stack.push(i + W);
-        }
-        for (k = 0; k < n; k++) {
-          if (mark[k]) { px[k * 4 + 3] = 0; continue; }
-          var x2 = k % W, edge = (x2 > 0 && mark[k - 1]) || (x2 < W - 1 && mark[k + 1]) || (k >= W && mark[k - W]) || (k < n - W && mark[k + W]);
-          if (edge) px[k * 4 + 3] = Math.max(60, Math.min(255, (dist(k) - 20) * 4));
-        }
-        g.putImageData(d, 0, 0);
-        img.src = c.toDataURL("image/png"); img.classList.add("keyed");
-      } catch (e) { img.src = src; } // e.g. file:// canvas taint: keep the soft-mask look
-    };
-    im.onerror = function () { img.src = src; };
-    im.src = src;
-  }
-  function setupAvatarArt() {
-    probeImg(AV_ART, function (src) {
-      var a = $("avatar"), base = $("av-idle");
-      avArt = src;
-      if (!src) { a.classList.add("placeholder"); return; }
-      if (/\.png$/i.test(src)) {
-        // Already a transparent cut-out: no canvas, no soft mask, clean edges.
-        base.src = src; a.classList.add("cutout");
-        if (src === AV_HAND) { var h = $("av-hand"); h.src = src; h.hidden = false; a.classList.add("hand-layer"); }
-      } else keyOut(src, base);
-      base.hidden = false;
-      $("av-svg").style.display = "none"; a.classList.add("art");
+  function playIntro() {
+    if (ivFailed) return;
+    var fv = $("video"); try { if (!fv.paused) fv.pause(); } catch (e) {}
+    if (IV.ended) try { IV.currentTime = 0; } catch (e) {}
+    IV.muted = false; IV.volume = 1;
+    $("intro-play").hidden = true; film.classList.remove("ended");
+    var p = IV.play();
+    if (p && p.catch) p.catch(function (err) {
+      if (err && err.name === "NotSupportedError") introFail();
+      else if (!ivFailed && IV.paused) $("intro-play").hidden = false;   // e.g. interrupted: offer the tap again
     });
   }
-  // Voice note: show the button only if the file exists. HEAD request (works for any codec);
-  // falls back to an <audio> probe where fetch is unavailable (file://).
-  function setupVoice() {
-    var btn = $("voice-btn");
-    function show() {
-      var a = document.createElement("audio"); a.id = "intro-voice"; a.preload = "none"; a.src = AV_VOICE;
-      document.body.appendChild(a);
-      a.addEventListener("play", function () { btn.classList.add("playing"); $("voice-label").textContent = "Playing… tap to pause"; $("avatar").classList.add("talking"); });
-      ["pause", "ended"].forEach(function (ev) { a.addEventListener(ev, function () { btn.classList.remove("playing"); $("voice-label").textContent = "Tap to hear my voice"; $("avatar").classList.remove("talking"); }); });
-      btn.addEventListener("click", function () { if (a.paused) { var p = a.play(); if (p && p.catch) p.catch(function () {}); } else a.pause(); });
-      btn.hidden = false;
-    }
-    function audioProbe() {
-      var a = new Audio(); a.preload = "metadata";
-      a.addEventListener("loadedmetadata", show, { once: true });
-      a.src = AV_VOICE;
-    }
-    if (window.fetch && location.protocol.indexOf("http") === 0) {
-      fetch(AV_VOICE, { method: "HEAD", cache: "no-store" }).then(function (r) { if (r.ok && /^audio\//i.test(r.headers.get("content-type") || "")) show(); }, function () {});
-    } else audioProbe();
+  IV.addEventListener("play", function () { film.classList.add("playing"); film.classList.remove("ended"); $("intro-play").hidden = true; });
+  IV.addEventListener("pause", function () {
+    if (IV.ended || ivFailed) return;
+    film.classList.remove("playing"); $("intro-play").hidden = false;
+  });
+  IV.addEventListener("ended", function () {
+    film.classList.remove("playing"); film.classList.add("ended");
+    $("intro-play-label").textContent = "Hear Taym again ↺"; $("intro-play").hidden = false;
+    introDone(false);
+  });
+  IV.addEventListener("error", introFail);
+  IV.addEventListener("click", function () { if (IV.paused) playIntro(); else IV.pause(); });
+  $("intro-play").addEventListener("click", playIntro);
+  document.addEventListener("visibilitychange", function () { if (document.hidden) stopIntro(); });
+  function leaveLanding() { stopIntro(); state = fresh(); state.screen = "intro"; save(); render(); }
+
+  // Taym's corner art missing: hide him (and his bubble) quietly, the rest of the clue card is unchanged.
+  function setupTaym() {
+    var im = $("taym-face"), hide = function () { $("taym-pop").classList.add("no-art"); };
+    if (im.complete && im.naturalWidth === 0 && im.getAttribute("src")) hide(); else im.addEventListener("error", hide);
   }
 
   // ---------- Confetti ----------
@@ -548,10 +455,8 @@
   }
 
   // ---------- Events ----------
-  $("bubble").addEventListener("click", bubbleTap);
-  $("bubble").addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); bubbleTap(); } });
-  $("av-skip").addEventListener("click", skipAvatar);
-  $("av-start").addEventListener("click", function () { stopAvatar(); state = fresh(); state.screen = "intro"; save(); render(); });
+  $("av-skip").addEventListener("click", leaveLanding);
+  $("av-start").addEventListener("click", leaveLanding);
   $("start").addEventListener("click", function () { state = fresh(); state.screen = "question"; save(); render(); });
   $("found").addEventListener("click", function () {
     if (state.step < 4) { state.screen = "reminder"; save(); $("o-clue").hidden = true; renderRoute(); showReminder(); }
@@ -580,13 +485,13 @@
     try { localStorage.removeItem(KEY); } catch (e) {}
     $("code-input").value = ""; $("code-msg").textContent = "";
     var v = $("video"); try { v.pause(); } catch (e) {}
-    state = fresh(); render();
+    stopIntro(); state = fresh(); render();
   }
   title.addEventListener("pointerdown", pressStart);
   ["pointerup", "pointerleave", "pointercancel"].forEach(function (ev) { title.addEventListener(ev, pressEnd); });
   title.addEventListener("contextmenu", function (e) { e.preventDefault(); });
 
-  setupAvatarArt(); setupVoice();
+  setupTaym();
   window.__hunt = { state: function () { return state; } }; // test helper (read-only view)
   render();
 })();

@@ -307,67 +307,6 @@ body.vid .title{font-size:24px}
 .foot{margin:auto 0 0;text-align:center;font-size:24px;color:var(--ink);position:relative;z-index:1}
 #s-code .letter{margin:max(18px,2.5vh) 0 auto}
 
-/* ===== Avatar intro ===== */
-#s-avatar{gap:6px;align-items:center;text-align:center}
-.bubble{position:relative;width:100%;max-width:400px;min-height:128px;margin:6px 0 4px;padding:16px 20px 26px;color:var(--ink);
-  background:var(--paper);border:3px solid var(--ink);border-radius:30px 24px 32px 22px / 24px 30px 22px 28px;
-  box-shadow:4px 5px 0 var(--ink);
-  cursor:pointer;display:flex;align-items:center;justify-content:center;animation:bubblein .5s .45s cubic-bezier(.2,1.4,.4,1) both;
-  user-select:none;-webkit-user-select:none;touch-action:manipulation}
-.bubble::before,.bubble::after{content:"";position:absolute;top:100%;left:38%;clip-path:polygon(0 0,100% 0,12% 100%)}
-.bubble::before{width:34px;height:24px;background:var(--ink)}
-.bubble::after{left:calc(38% + 5px);margin-top:-3px;width:23px;height:19px;background:var(--paper)}
-@keyframes bubblein{from{opacity:0;transform:scale(.7) translateY(16px)}}
-.bubble-text{margin:0;font-family:var(--hand);font-size:28px;line-height:1.15;color:var(--ink);text-wrap:pretty}
-.bubble.long .bubble-text{font-size:24px;line-height:1.12}
-.bubble.typing .bubble-text::after{content:"";display:inline-block;width:2.5px;height:.9em;margin-left:2px;vertical-align:-2px;background:var(--orange);animation:caret .8s steps(1) infinite}
-@keyframes caret{50%{opacity:0}}
-.tap-cue{position:absolute;right:16px;bottom:5px;font-family:var(--hand);font-size:20px;color:var(--orange-d);opacity:0;transition:opacity .3s}
-.bubble.complete:not(.last) .tap-cue{opacity:1;animation:nudge 1.4s ease-in-out infinite}
-@keyframes nudge{50%{transform:translateX(3px)}}
-
-.avatar-wrap{position:relative;width:min(76vw,310px,calc((100dvh - 402px) * .775));margin:4px auto 0;flex:none}
-.avatar-wrap::before{content:"";position:absolute;left:-6%;right:-6%;top:10%;bottom:-2%;z-index:-1;border-radius:50%;
-  background:radial-gradient(closest-side,rgba(255,255,255,.75),rgba(255,255,255,.3) 60%,transparent)}
-.avatar{position:relative;width:100%;aspect-ratio:3/4;transform-origin:50% 100%}
-.avatar.pop{animation:avpop .8s cubic-bezier(.34,1.56,.64,1) both,bob 3.4s ease-in-out .8s infinite}
-.avatar.talking{animation:bob 1.1s ease-in-out infinite}
-@keyframes avpop{0%{opacity:0;transform:translateY(40px) scale(.6)}70%{opacity:1}100%{transform:none}}
-@keyframes bob{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-6px) rotate(.6deg)}}
-.av-img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:50% 0;
-  -webkit-mask-image:radial-gradient(ellipse 72% 64% at 50% 42%,#000 72%,transparent 100%);
-  mask-image:radial-gradient(ellipse 72% 64% at 50% 42%,#000 72%,transparent 100%);transition:opacity .35s}
-.av-img[hidden]{display:none}
-.avatar.art:not(.hand-layer).waving .av-img{transform-origin:50% 100%;animation:sway 1.1s ease-in-out 2}
-@keyframes sway{0%,100%{transform:rotate(0)}30%{transform:rotate(-3deg)}70%{transform:rotate(3deg)}}
-.av-svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;-webkit-mask-image:linear-gradient(#000 80%,transparent 99%);mask-image:linear-gradient(#000 80%,transparent 99%)}
-.av-arm{transform-origin:178px 244px;transform-box:view-box;animation:armidle 4s ease-in-out infinite}
-.avatar.waving .av-arm{animation:wave .45s ease-in-out 4 alternate}
-@keyframes wave{from{transform:rotate(-12deg)}to{transform:rotate(14deg)}}
-@keyframes armidle{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
-.av-lids{transform-origin:120px 122px;transform-box:view-box;transform:scaleY(0);animation:blink 4.2s infinite}
-@keyframes blink{0%,92%,100%{transform:scaleY(0)}95%{transform:scaleY(1)}}
-.av-shadow{display:block;width:64%;height:14px;margin:-8px auto 0;border-radius:50%;background:radial-gradient(closest-side,rgba(29,27,51,.35),transparent);
-  animation:shadow 3.4s ease-in-out .8s infinite}
-@keyframes shadow{50%{transform:scaleX(.88);opacity:.7}}
-.av-heart{position:absolute;bottom:30%;font-size:16px;color:#e8431f;opacity:0;animation:floatup 5s ease-in infinite;pointer-events:none}
-.av-heart.h1{left:2%;animation-delay:1.2s}.av-heart.h2{right:4%;font-size:12px;animation-delay:2.6s;color:var(--cobalt)}.av-heart.h3{right:16%;font-size:20px;animation-delay:4s;color:var(--teal)}
-@keyframes floatup{0%{opacity:0;transform:translateY(0) scale(.6)}15%{opacity:.9}100%{opacity:0;transform:translateY(-120px) translateX(10px) scale(1.1)}}
-
-.line-dots{list-style:none;display:flex;gap:8px;justify-content:center;margin:6px 0 0;padding:0}
-.line-dots li{width:9px;height:9px;border-radius:50%;background:var(--paper);border:2px solid var(--ink);transition:all .3s}
-.line-dots li.seen{background:var(--teal)}
-.line-dots li.now{background:var(--orange);width:22px;border-radius:5px}
-.av-actions{display:flex;flex-wrap:wrap;gap:8px 12px;justify-content:center;align-items:center;min-height:44px}
-.voice-btn{font-family:var(--sans);font-size:15px;font-weight:800;color:var(--ink);background:var(--paper);border:2px solid var(--ink);border-radius:6px;
-  min-height:44px;padding:0 16px 0 8px;display:inline-flex;align-items:center;gap:8px;cursor:pointer;transform:rotate(-1.5deg);box-shadow:3px 3px 0 var(--ink)}
-.voice-btn[hidden]{display:none}
-.vb-ico{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:12px;color:#fff;background:var(--cobalt)}
-.voice-btn.playing .vb-ico{animation:beat 1.2s ease-in-out infinite}
-.skip-btn{font-family:var(--hand);font-size:23px;color:var(--ink);background:none;border:0;min-height:44px;padding:0 10px;cursor:pointer}
-.skip-btn[hidden]{display:none}
-#av-start{width:100%;margin-top:auto;visibility:hidden;opacity:0;translate:0 12px;transition:opacity .4s,translate .4s cubic-bezier(.2,1.4,.4,1)}
-#av-start.show{visibility:visible;opacity:1;translate:0 0}
 
 /* ===== Polaroids ===== */
 .polaroid{position:relative;margin:0;background:#fff;padding:8px 8px 0;border-radius:2px;
@@ -396,21 +335,7 @@ body.vid .title{font-size:24px}
 .clue-pol.tilt-l{transform:rotate(-3deg)}
 #o-clue .modal-kicker{margin-top:4px}
 #o-clue .clue-text{font-size:22px;margin-bottom:20px}
-@media (max-height:720px){.clue-pol{width:138px}.clue-pol figcaption{font-size:18px;padding:5px 0 8px}.clue-pol.land{width:184px}.bubble{min-height:112px}}
-.av-img.keyed{-webkit-mask-image:linear-gradient(#000 78%,transparent 99%);mask-image:linear-gradient(#000 78%,transparent 99%)}
-
-/* Transparent cut-out (avatar/avatar-wave.png, 589x760): box matches the image so clip-path % map 1:1 to pixels. */
-.avatar.cutout{aspect-ratio:589/760}
-.avatar.cutout .av-img{object-fit:fill;-webkit-mask-image:linear-gradient(#000 80%,transparent 98%);mask-image:linear-gradient(#000 80%,transparent 98%)}
-/* Masked hand: the base copy has the hand (above the wrist) cut out; a second copy shows only hand + upper forearm,
-   rotating around the wrist. The two overlap from the wrist down to ~58% (hand copy fades out there), so no seam. */
-.avatar.hand-layer #av-idle{clip-path:polygon(evenodd,0 0,100% 0,100% 100%,0 100%,0 0,-10% 24.3%,34% 24.3%,34% 46.05%,32.26% 46.71%,29.71% 47.24%,28.01% 47.76%,27.33% 48.29%,26.66% 48.82%,25.47% 49.34%,25.13% 49.87%,24.11% 50.39%,23.43% 50.92%,23.09% 51.58%,22.24% 52.11%,21.73% 52.63%,21.39% 53.16%,20.54% 53.68%,19.52% 54.21%,19.69% 53.16%,19.86% 52.63%,20.03% 52.11%,20.2% 51.58%,-10% 51.58%,-10% 24.3%)}
-.avatar.hand-layer #av-hand{clip-path:polygon(-10% 24.3%,34% 24.3%,34% 39.47%,25.98% 45.79%,25.47% 46.84%,24.96% 47.37%,24.45% 47.89%,23.94% 48.42%,23.43% 48.95%,22.75% 49.47%,22.07% 50%,21.22% 50.53%,20.71% 51.05%,20.37% 51.58%,20.2% 52.11%,20.03% 52.63%,19.86% 53.16%,19.52% 53.95%,19.02% 55.26%,18.51% 56.58%,18.17% 57.5%,-10% 57.5%);
-  -webkit-mask-image:linear-gradient(#000 51.58%,transparent 57.5%);mask-image:linear-gradient(#000 51.58%,transparent 57.5%);
-  transform-origin:14.3% 54%;animation:handidle 3.2s ease-in-out infinite}
-.avatar.hand-layer.waving #av-hand{animation:handidle 3.2s ease-in-out infinite,handwave 1.9s ease-in-out}
-@keyframes handidle{0%,100%{transform:rotate(-1.2deg)}50%{transform:rotate(1.8deg)}}
-@keyframes handwave{0%,100%{rotate:0deg}14%{rotate:-4.2deg}34%{rotate:4.8deg}54%{rotate:-3.8deg}74%{rotate:4deg}90%{rotate:-1deg}}
+@media (max-height:720px){.clue-pol{width:138px}.clue-pol figcaption{font-size:18px;padding:5px 0 8px}.clue-pol.land{width:184px}}
 
 /* ===== Short screens (360x640 .. 412x800 visible area) ===== */
 @media (max-height:759px){
@@ -469,8 +394,6 @@ body.vid .title{font-size:24px}
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
   #confetti{display:none}
-  .avatar.hand-layer #av-hand{animation:none!important}
-  #av-start{transition:none}
   .rp.now .rp-ring{animation:none!important;opacity:1;transform:scale(1.1)}
   .route svg{transition:none}
 }
@@ -480,4 +403,74 @@ body.vid .title{font-size:24px}
   .step{font-size:21px}
   .chip{font-size:10.5px;letter-spacing:.9px;padding:4px 6px 3px}
   .qmeta{gap:6px}
+}
+
+/* ===== v5: Captain Taym landing video (media/intro/, 720x1280 = 9:16) =====
+   A taped polaroid "film" on the light page. The frame keeps the video's exact 9:16 shape and uses object-fit:contain,
+   so nothing is cropped (the burned-in subtitles sit at ~86% of the height). Width comes from whichever runs out
+   first: the screen width, the height left after the header + Start button, or 340px. */
+#s-avatar{align-items:center;justify-content:center;gap:14px;text-align:center}
+.taym-film{flex:none;margin:12px auto 0;padding:9px 9px 0;border:2.5px solid var(--ink);border-radius:6px;
+  box-shadow:5px 6px 0 var(--ink);transform:rotate(-1.2deg)}
+.taym-film .ptape{top:-12px;width:84px;margin-left:-42px;background:repeating-linear-gradient(90deg,rgba(45,79,216,.8) 0 8px,rgba(120,145,240,.8) 8px 16px)}
+.taym-film .ptape-b{top:auto;bottom:-10px;left:auto;right:-16px;width:58px;height:20px;margin:0;transform:rotate(-38deg);
+  background:repeating-linear-gradient(-45deg,rgba(17,153,138,.85) 0 6px,rgba(90,195,180,.85) 6px 12px)}
+.taym-film{--fw:min(calc(100vw - 64px),calc((100dvh - 232px) * 9 / 16),340px)}
+.film{position:relative;width:var(--fw);aspect-ratio:9/16;border-radius:14px;overflow:hidden;
+  background:linear-gradient(160deg,var(--bg2),#ffe2b8);box-shadow:inset 0 0 0 2px rgba(29,27,51,.15)}
+#intro-video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block;cursor:pointer;background:transparent}
+.taym-film figcaption{font-size:min(21px,calc(var(--fw) * .074));padding:7px 0 9px;white-space:nowrap}
+/* After the last frame (a fade to dark) the poster comes back, so the frame stays bright and friendly. */
+.film-still{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:none;pointer-events:none}
+.film.ended .film-still{display:block}
+/* Big play button: over the poster's chest (≈52-76% of the height), never over the subtitle band at the bottom. */
+.film-play{position:absolute;left:50%;top:64%;transform:translate(-50%,-50%);display:inline-flex;align-items:center;gap:9px;white-space:nowrap;
+  min-height:60px;padding:0 20px 0 9px;border:3px solid var(--ink);border-radius:40px;cursor:pointer;touch-action:manipulation;
+  font-family:var(--sans);font-weight:800;font-size:min(19px,calc(var(--fw) * .068));color:var(--ink);background:var(--orange);
+  box-shadow:0 0 0 5px var(--paper),5px 7px 0 5px rgba(29,27,51,.55);animation:playhi 2.4s ease-in-out 1s infinite}
+.film-play[hidden]{display:none}
+.fp-ico{flex:none;width:min(40px,calc(var(--fw) * .15));height:min(40px,calc(var(--fw) * .15));border-radius:50%;display:grid;place-items:center;font-size:17px;padding-left:3px;color:var(--orange);background:var(--ink)}
+.film-play:active{transform:translate(-50%,-50%) scale(.96)}
+@keyframes playhi{0%,70%,100%{scale:1}35%{scale:1.05}}
+.film.ended .film-play{top:62%;min-height:50px;font-size:min(17px,calc(var(--fw) * .064));animation:none;background:var(--paper)}
+.film.ended .fp-ico{width:32px;height:32px;font-size:15px;background:var(--orange);color:var(--ink)}
+.film-fail{position:absolute;left:10px;right:10px;bottom:16%;margin:0;padding:10px 12px;font-family:var(--hand);font-size:21px;line-height:1.15;color:var(--ink);
+  background:var(--paper);border:2.5px solid var(--ink);border-radius:12px;box-shadow:3px 4px 0 var(--ink)}
+.film-fail[hidden]{display:none}
+/* Skip (always there) and Start share one slot, so the page never jumps when the video ends. */
+.land-actions{width:100%;min-height:64px;display:grid;place-items:center}
+.land-actions>.btn{grid-area:1/1}
+.land-actions>[hidden]{display:none}
+#av-skip{min-height:52px;font-size:17px;padding:0 22px}
+#av-start{width:100%}
+#av-start.ready{animation:letsgo .6s cubic-bezier(.2,1.4,.4,1) both,glow 2.6s ease-in-out .8s infinite}
+@keyframes letsgo{from{opacity:0;translate:0 14px}}
+@keyframes glow{0%,100%{box-shadow:4px 5px 0 var(--ink)}50%{box-shadow:4px 5px 0 var(--ink),0 0 0 7px rgba(255,106,43,.25)}}
+@media (max-height:720px){.taym-film{margin-top:10px;padding:7px 7px 0}.taym-film figcaption{font-size:18px;padding:5px 0 7px}#s-avatar{gap:12px}}
+@media (max-width:380px){.film-play{min-height:54px;padding:0 15px 0 7px;gap:7px}.fp-ico{font-size:15px}}
+
+/* ===== v5: Taym's corner on the clue card (media/intro/taym-corner.jpg, a square face crop of the poster, circled here) ===== */
+.clue-row{display:flex;align-items:flex-end;justify-content:center;gap:18px;margin:0 0 8px}
+.clue-row .clue-pol{margin:0;flex:none;width:150px}
+.clue-row .clue-pol.land{width:188px}
+.taym-pop{flex:none;width:100px;display:flex;flex-direction:column;align-items:center;position:relative;z-index:1}
+.taym{width:76px;aspect-ratio:1;border-radius:50%;overflow:hidden;background:var(--bg2);border:3px solid var(--ink);box-shadow:2px 3px 0 var(--ink);transform-origin:50% 100%}
+.taym img{display:block;width:100%;height:100%;object-fit:cover;-webkit-user-drag:none;user-select:none}
+.taym-say{position:relative;align-self:flex-end;margin:0 0 11px;padding:6px 8px 5px;min-width:64px;max-width:92px;background:#fff;color:var(--ink);
+  font-family:var(--hand);font-size:19px;line-height:1.05;text-align:center;text-wrap:balance;
+  border:2.5px solid var(--ink);border-radius:16px 14px 17px 13px;box-shadow:2px 3px 0 var(--ink)}
+.taym-say::before,.taym-say::after{content:"";position:absolute;top:100%;left:54%;clip-path:polygon(0 0,100% 0,30% 100%)}
+.taym-say::before{width:18px;height:12px;background:var(--ink)}
+.taym-say::after{left:calc(54% + 3px);margin-top:-3.5px;width:11px;height:10px;background:#fff}
+.taym-pop.pop .taym{animation:tpop .6s .35s cubic-bezier(.34,1.56,.64,1) both,tbounce 2.6s ease-in-out 1s infinite}
+.taym-pop.pop .taym-say{transform-origin:55% 110%;animation:saypop .45s .8s cubic-bezier(.2,1.4,.4,1) both}
+.no-art{display:none!important}
+@keyframes tpop{0%{opacity:0;transform:translateY(24px) scale(.4)}60%{opacity:1}100%{transform:none}}
+@keyframes tbounce{0%,64%,100%{transform:translateY(0) scale(1)}10%{transform:translateY(0) scale(1.04,.96)}32%{transform:translateY(-7px) scale(.98,1.02)}52%{transform:translateY(0) scale(1.02,.98)}}
+@keyframes saypop{from{opacity:0;transform:scale(.3) translateY(10px)}}
+@media (max-height:720px){.clue-row .clue-pol{width:132px}.clue-row .clue-pol.land{width:170px}.clue-row{margin-bottom:6px}
+  .taym{width:66px}.taym-say{font-size:17px}}
+@media (max-width:380px){.clue-row{gap:16px}.clue-row .clue-pol.land{width:160px}.taym-pop{width:98px}.taym-say{max-width:86px}}
+@media (prefers-reduced-motion:reduce){
+  .taym-pop.pop .taym,.taym-pop.pop .taym-say,.film-play,#av-start.ready{animation:none!important}
 }
