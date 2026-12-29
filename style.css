@@ -479,3 +479,11 @@ body.vid .title{font-size:24px}
 @media (prefers-reduced-motion:reduce){
   .taym-pop.pop .taym,.taym-pop.pop .taym-say,.film-play,#av-start.ready{animation:none!important}
 }
+
+/* ===== v4 sound toggle: small round sticker in the top-right corner, inside the safe area, above overlays ===== */
+.snd-toggle{position:fixed;top:calc(var(--st) + 6px);right:calc(var(--sr) + 6px);z-index:30;width:34px;height:34px;padding:0;
+  border:2px solid var(--ink);border-radius:50%;background:#fffdf4;box-shadow:2px 2px 0 var(--ink);font-size:15px;line-height:1;
+  display:grid;place-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.snd-toggle::before{content:"";position:absolute;inset:-6px;border-radius:50%}
+.snd-toggle:active{transform:translate(1px,1px);box-shadow:1px 1px 0 var(--ink)}
+.snd-toggle[aria-pressed="true"]{background:#efe9dc;opacity:.85}

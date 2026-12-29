@@ -6,7 +6,8 @@
 <meta name="theme-color" content="#ffe98a">
 <meta name="robots" content="noindex">
 <title>For Safiya ❤️</title>
-<link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -37,6 +38,9 @@
   </div>
 </header>
 
+<!-- v4 sound toggle (music + SFX + Taym voice lines), remembered for this tab -->
+<button class="snd-toggle" id="snd-toggle" type="button" aria-pressed="false" aria-label="Sound on. Tap to mute">🔊</button>
+
 <main id="app">
   <!-- LANDING: Captain Taym's video message (media/intro/, made by encode_intro.sh). Screen name stays "avatar" for saved progress. -->
   <section class="screen" id="s-avatar">
@@ -45,7 +49,7 @@
       <span class="ptape ptape-b" aria-hidden="true"></span>
       <div class="film" id="film">
         <video id="intro-video" autoplay muted loop playsinline webkit-playsinline preload="auto" disablepictureinpicture
-          poster="media/intro/taym-dance-poster.jpg" src="media/intro/taym-dance-loop.mp4?v=3" aria-label="Baby Captain Taym dancing"></video>
+          poster="media/intro/taym-dance-poster.jpg" src="media/intro/taym-dance-loop.mp4?v=4" aria-label="Baby Captain Taym dancing"></video>
         <img class="film-still" id="film-still" src="media/intro/captain-taym-poster.jpg" width="720" height="1280" alt="" aria-hidden="true" decoding="async">
         <button class="film-play" id="intro-play" type="button"><span class="fp-ico" aria-hidden="true">🔊</span><span id="intro-play-label">Tap to hear me, Mama!</span></button>
         <p class="film-fail" id="film-fail" hidden>Taym's video is taking a little nap 😴<br>Tap Start, Mama!</p>
@@ -196,6 +200,6 @@
 
 <div id="confetti" aria-hidden="true"></div>
 
-<script src="app.js"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>

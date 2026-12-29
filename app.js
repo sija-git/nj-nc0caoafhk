@@ -63,17 +63,20 @@
     { src: "media/step4-zorb-ball.webp", w: 540, h: 720, cap: "rolling into married life 😄", alt: "Us inside the zorb ball in Madikeri" },
     { src: "media/step5-adam-kiss.webp", w: 540, h: 720, cap: "our best gift ♡", alt: "Sijhah kissing baby Taym" }
   ];
-  var LOCK_MS = 30000, HINT_DELAY = 25000, KEY = "safiya-hunt-v1"; // key kept so old saves are migrated by load()
+  var LOCK_MS = 30000, HINT_DELAY = 25000, KEY = "safiya-hunt-v1"; // v4: progress lives in sessionStorage (same key)
   var SECRET = [1, 1, 0, 9, 2, 0, 2, 5].join(""); // compared only, never displayed
 
   // ---------- State ----------
+  // v4 fresh start: progress is kept per tab (sessionStorage). A refresh keeps her place; a new tab, a new device or
+  // a new browser starts at the landing. Old localStorage progress from v1-v3 is deleted and never resumed.
+  try { localStorage.removeItem(KEY); } catch (e) {}
   var state = load();
   function fresh() { return { v: 2, screen: "avatar", step: 0, level: HARD, lockUntil: 0 }; }
   // Saved progress is untrusted: v1 had 3 levels (2 = easy) and must never break v2.
   // Anything odd is clamped; unknown shapes start over.
   function load() {
     var s = null;
-    try { s = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
+    try { s = JSON.parse(sessionStorage.getItem(KEY)); } catch (e) {}
     var screens = ["avatar", "intro", "question", "clue", "reminder", "code", "video"];
     if (!s || typeof s !== "object" || screens.indexOf(s.screen) < 0) return fresh();
     var step = Math.floor(Number(s.step));
@@ -84,11 +87,210 @@
     if (lock > Date.now() + LOCK_MS) lock = Date.now() + LOCK_MS; // a clock jump can't lock her out
     return { v: 2, screen: s.screen, step: step, level: level, lockUntil: lock > 0 ? lock : 0 };
   }
-  function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+  function save() { try { sessionStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
 
   var $ = function (id) { return document.getElementById(id); };
   var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
   var hintTimer = null, lockRaf = null, lastOrder = { key: "", list: "" };
+
+  // ---------- Sound (v4) ----------
+  // Original music + SFX made for this app (make_audio.py -> media/audio/). Web Audio only: the AudioContext is created /
+  // resumed inside her first gesture (iPhone needs that), the music is one looping AudioBufferSourceNode behind a GainNode
+  // (smooth ducking), SFX and baby voice lines are one-shot sources. No Web Audio, file:// or a failed fetch/decode:
+  // everything stays silent and the hunt works the same. window.__sfxLog records every trigger (tests).
+  // Voice lines (media/intro/voice/*.mp3) are only requested when media/intro/voice/voices.json lists them, so a missing
+  // file is never fetched (no 404 noise). sync_intro.sh writes that list.
+  var SND = (function () {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    var log = window.__sfxLog = [], t0 = Date.now();
+    var V = "?v=4", DIR = "media/audio/", VDIR = "media/intro/voice/", MUTE_KEY = "safiya-hunt-sound";
+    var NAMES = ["music-loop", "pop", "correct", "wrong", "tick", "fanfare", "celebrate"];
+    var VOICES = ["right", "wrong", "count-1", "count-2", "count-3", "count-4", "count-5", "code-win"];
+    var MUSIC = 0.2, DUCK = 0.22, SFX_VOL = { pop: 0.55, tick: 0.35, correct: 0.8, wrong: 0.7, fanfare: 0.75, celebrate: 0.85 };
+    var LOOP_S = 14.4;                                   // exact loop length of the WAV master
+    var muted = false; try { muted = sessionStorage.getItem(MUTE_KEY) === "off"; } catch (e) {}
+    var ok = !!AC && location.protocol !== "file:" && !!window.fetch;
+    var ctx = null, master = null, mGain = null, vGain = null;
+    var raw = {}, bufs = {}, vraw = {}, vbufs = {}, music = null, onVideo = false, wantMusic = false;
+    var voiceEvents = [], ducks = {}, vq = [], vCur = null, musicTarget = 0, loopInfo = null;
+
+    function rec(name, played) { log.push({ name: name, t: Date.now() - t0, played: !!played }); }
+    function fetchBuf(url) {
+      return fetch(url, { cache: url.indexOf(".json") > 0 ? "no-cache" : "default" })
+        .then(function (r) { if (!r.ok) throw new Error("http " + r.status); return url.indexOf(".json") > 0 ? r.json() : r.arrayBuffer(); });
+    }
+    function decode(ab) {
+      return new Promise(function (res, rej) {
+        try { var p = ctx.decodeAudioData(ab, res, rej); if (p && p.then) p.then(res, rej); } catch (e) { rej(e); }
+      });
+    }
+    function decodeInto(src, dst, name) {
+      if (!ctx || !src[name] || dst[name]) return;
+      var ab = src[name]; src[name] = null;               // decodeAudioData detaches the buffer
+      decode(ab).then(function (b) { dst[name] = b; if (name === "music-loop") startMusic(); }, function () {});
+    }
+    function decodeAll() {
+      NAMES.forEach(function (n) { decodeInto(raw, bufs, n); });
+      VOICES.forEach(function (n) { decodeInto(vraw, vbufs, n); });
+    }
+    // Prefetch the bytes on load (small files, ~180 KB). Decoding waits for the AudioContext (first gesture).
+    if (ok) {
+      NAMES.forEach(function (n) { fetchBuf(DIR + n + ".mp3" + V).then(function (ab) { raw[n] = ab; decodeAll(); }, function () {}); });
+      fetchBuf(VDIR + "voices.json" + V).then(function (j) {
+        (j && j.files || []).forEach(function (n) {
+          if (VOICES.indexOf(n) < 0) return;
+          fetchBuf(VDIR + n + ".mp3" + V).then(function (ab) { vraw[n] = ab; decodeAll(); }, function () {});
+        });
+      }, function () {});
+    }
+
+    function now() { return ctx.currentTime; }
+    function ramp(param, to, secs) {
+      if (!ctx) return;
+      var t = now();
+      try { param.cancelScheduledValues(t); param.setValueAtTime(param.value, t); param.linearRampToValueAtTime(to, t + secs); }
+      catch (e) { param.value = to; }
+    }
+    function ducked() { for (var k in ducks) if (ducks[k]) return true; return false; }
+    function applyMusic(secs) {
+      musicTarget = music ? (ducked() ? MUSIC * DUCK : MUSIC) : 0;
+      if (mGain) ramp(mGain.gain, musicTarget, secs || 0.3);
+    }
+    // Create / resume the context. Called from every gesture until it is running (iPhone: must be inside the tap).
+    function unlock() {
+      if (!ok) return;
+      try {
+        if (!ctx) {
+          ctx = new AC();
+          master = ctx.createGain(); master.gain.value = muted ? 0 : 1; master.connect(ctx.destination);
+          mGain = ctx.createGain(); mGain.gain.value = 0; mGain.connect(master);
+          vGain = ctx.createGain(); vGain.gain.value = 1; vGain.connect(master);
+          // iPhone: let Web Audio play with the ring/silent switch on silent (Safari 16.4+; ignored elsewhere)
+          try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {}
+          decodeAll();
+        }
+        if (ctx.state !== "running") {
+          var b = ctx.createBuffer(1, 1, 22050), s = ctx.createBufferSource();   // old iOS unlock: a silent sample
+          s.buffer = b; s.connect(ctx.destination); s.start(0);
+          var p = ctx.resume && ctx.resume(); if (p && p.catch) p.catch(function () {});
+        }
+      } catch (e) { ok = false; ctx = null; return; }
+      wantMusic = true; startMusic();
+    }
+    // Seamless loop: MP3 adds encoder priming/padding, so loop exactly LOOP_S seconds starting after the priming.
+    function loopPoints(b) {
+      var len = Math.round(LOOP_S * b.sampleRate), extra = b.length - len, off = 0;
+      if (extra > 0) {
+        var d = b.getChannelData(0);
+        while (off < extra && Math.abs(d[off]) < 0.03) off++;
+        if (off >= extra) off = 0;
+      }
+      return extra >= 0 ? { start: off / b.sampleRate, end: (off + len) / b.sampleRate } : { start: 0, end: b.duration };
+    }
+    function startMusic() {
+      if (!ctx || !wantMusic || onVideo || music || !bufs["music-loop"]) return;
+      try {
+        var b = bufs["music-loop"], s = ctx.createBufferSource(), lp = loopInfo = loopPoints(b);
+        s.buffer = b; s.loop = true; s.loopStart = lp.start; s.loopEnd = lp.end;
+        s.connect(mGain); mGain.gain.cancelScheduledValues(now()); mGain.gain.setValueAtTime(0, now());
+        s.start(0, lp.start); music = s;
+        rec("music-start", !muted); applyMusic(1.2);       // gentle fade-in
+      } catch (e) {}
+    }
+    function stopMusic() {
+      var s = music; music = null; applyMusic(0.6);       // fade out, then stop the source
+      if (s) { try { s.stop(now() + 0.65); } catch (e) {} }
+      rec("music-stop", !!s && !muted);
+    }
+    function sfx(name) {
+      var b = bufs[name], played = !!(ctx && b && !muted && ctx.state === "running");
+      rec(name, played);
+      if (!played) return;
+      try {
+        var s = ctx.createBufferSource(), g = ctx.createGain();
+        g.gain.value = SFX_VOL[name] || 0.7; s.buffer = b; s.connect(g); g.connect(master); s.start(0);
+      } catch (e) {}
+    }
+    function duck(why, on) {
+      var was = ducked(); ducks[why] = !!on; var is = ducked();
+      if (was !== is) { rec(is ? "music-duck" : "music-unduck", !!music && !muted); applyMusic(0.3); }
+    }
+    // Baby voice lines: queued so they never overlap, music ducked underneath. Returns the line's length (0 = not played).
+    function voice(name) {
+      var b = vbufs[name], played = !!(ctx && b && !muted && ctx.state === "running");
+      rec("voice:" + name, played);
+      if (!played) return 0;
+      vq.push(name); if (!vCur) nextVoice();
+      return b.duration;
+    }
+    function nextVoice() {
+      var n = vq.shift();
+      if (!n) { vCur = null; duck("voice", false); return; }
+      try {
+        var s = ctx.createBufferSource(); s.buffer = vbufs[n]; s.connect(vGain);
+        s.onended = function () { if (vCur === s) nextVoice(); };
+        s.__voiceName = n;
+        vCur = s; duck("voice", true); s.start(0);
+        voiceEvents.push({name:n, event:"start", time:ctx.currentTime});
+        var st = ctx.currentTime;
+        s.addEventListener("ended", function () { voiceEvents.push({name:n, event:"end", time:ctx.currentTime, elapsed:ctx.currentTime-st}); });
+      } catch (e) { vCur = null; duck("voice", false); }
+    }
+    function stopVoices() {
+      vq = []; var s = vCur; vCur = null;
+      if (s) { try { s.stop(); } catch (e) {} }
+      duck("voice", false);
+    }
+    // Music follows the screen: stopped (faded out) on the final video screen, back on any other screen.
+    function screen(name) {
+      var v = name === "video";
+      if (v === onVideo) return;
+      onVideo = v;
+      if (v) { stopVoices(); stopMusic(); } else startMusic();
+    }
+    function setMuted(m) {
+      muted = !!m;
+      try { sessionStorage.setItem(MUTE_KEY, muted ? "off" : "on"); } catch (e) {}
+      if (master) ramp(master.gain, muted ? 0 : 1, 0.15);
+      if (muted) stopVoices();
+    }
+    // First gesture anywhere (Tap to hear me, Skip, any button, the title...) unlocks audio and starts the music.
+    ["pointerdown", "touchend", "click", "keydown"].forEach(function (ev) {
+      document.addEventListener(ev, function () { if (!ctx || ctx.state !== "running") unlock(); }, { capture: true, passive: true });
+    });
+    document.addEventListener("visibilitychange", function () {
+      if (!ctx) return;
+      try {
+        var p = document.hidden ? ctx.suspend() : ctx.resume();
+        if (p && p.catch) p.catch(function () {});
+      } catch (e) {}
+    });
+    window.__audio = {
+      info: function () {
+        return { ok: ok, ctx: ctx ? ctx.state : null, muted: muted, music: !!music, onVideo: onVideo, ducked: ducked(),
+          musicTarget: musicTarget, musicGain: mGain ? mGain.gain.value : null, master: master ? master.gain.value : null,
+          voiceEvents: voiceEvents.slice(), currentVoice: vCur ? vCur.__voiceName : null,
+          time: ctx ? ctx.currentTime : 0, loaded: Object.keys(bufs), voices: Object.keys(vbufs), loop: loopInfo };
+      }
+    };
+    return { sfx: sfx, voice: voice, duck: duck, stopVoices: stopVoices, screen: screen,
+      muted: function () { return muted; }, setMuted: setMuted };
+  })();
+
+  // Pop on every button tap (answers, Skip, Start, Found it, Unlock, hint chips...). The sound toggle pops itself.
+  document.addEventListener("click", function (e) {
+    var b = e.target && e.target.closest && e.target.closest("button");
+    if (b && b.id !== "snd-toggle") SND.sfx("pop");
+  }, true);
+  // 🔊/🔇 toggle (remembered for this tab). Muted = no music, no SFX, no voice lines.
+  function paintToggle() {
+    var m = SND.muted(), t = $("snd-toggle");
+    t.textContent = m ? "🔇" : "🔊";
+    t.setAttribute("aria-label", m ? "Sound off. Tap to turn sound on" : "Sound on. Tap to mute");
+    t.setAttribute("aria-pressed", m ? "true" : "false");
+  }
+  $("snd-toggle").addEventListener("click", function () { SND.setMuted(!SND.muted()); paintToggle(); SND.sfx("pop"); });
+  paintToggle();
 
   // ---------- Rendering ----------
   function showScreen(name) {
@@ -99,6 +301,7 @@
     document.body.classList.toggle("av", name === "avatar");
     document.body.classList.toggle("intro", name === "intro");
     document.body.classList.toggle("code", name === "code");
+    SND.screen(name);
     fitRoute();
   }
   function hideOverlays() {
@@ -269,11 +472,13 @@
     $("q-options").classList.add("done");
     if (ok) {
       btn.classList.add("right");
-      confetti();
+      SND.sfx("correct"); confetti();
+      setTimeout(function () { SND.voice("right"); }, 350);
       state.screen = "clue"; save();
       setTimeout(showClue, reduce ? 200 : 900);
     } else {
       btn.classList.add("wrong");
+      SND.sfx("wrong"); SND.voice("wrong");
       var card = $("qcard"); card.classList.remove("shake"); void card.offsetWidth; card.classList.add("shake");
       if (navigator.vibrate) try { navigator.vibrate(120); } catch (e) {}
       // Wrong on HARD: lock, then EASY. Wrong on EASY: lock, then EASY again, reshuffled.
@@ -285,9 +490,11 @@
 
   function startLock() {
     var o = $("o-lock"); o.hidden = false; o.classList.toggle("breathe", !reduce);
-    var C = 2 * Math.PI * 52;
+    var C = 2 * Math.PI * 52, sec = Math.ceil((state.lockUntil - Date.now()) / 1000);
     (function tick() {
       var left = state.lockUntil - Date.now();
+      // soft tick about once a second (on each whole-second boundary), none once the lock is over
+      if (left > 0 && Math.ceil(left / 1000) < sec) { sec = Math.ceil(left / 1000); SND.sfx("tick"); }
       if (left <= 0) { o.hidden = true; state.lockUntil = 0; save(); renderQuestion(); return; }
       $("ring-fg").style.strokeDashoffset = (C * (1 - left / LOCK_MS)).toFixed(2);
       lockRaf = requestAnimationFrame(tick);
@@ -305,6 +512,8 @@
     $("taym-say").textContent = TAYM_LINES[state.step];
     var ap = $("taym-pop"); ap.classList.remove("pop"); void ap.offsetWidth; ap.classList.add("pop");
     $("o-clue").hidden = false;
+    SND.sfx("fanfare");
+    if (!ap.classList.contains("no-art")) SND.voice("count-" + (state.step + 1));
   }
   function showReminder() {
     $("rem-kicker").textContent = "Treasure " + (state.step + 1) + " found!";
@@ -343,18 +552,29 @@
     }
     $("code-boxes").innerHTML = html;
   }
+  var blessingFinal = false;
   function submitCode() {
     var v = $("code-input").value.replace(/\D/g, "");
     var wrap = $("code-wrap");
-    if (v.length < 8) { $("code-msg").textContent = "All 8 numbers, my dear. Count again 💕"; nudge(wrap); return; }
+    if (v.length < 8) { $("code-msg").textContent = "All 8 numbers, my dear. Count again 💕"; nudge(wrap); SND.sfx("wrong"); return; }
     if (v === SECRET) {
       $("code-msg").textContent = "";
       state.screen = "video"; save();
-      closeHint(); renderRoute(); showScreen("video");
-      confetti();
-      renderVideo(true);
+      closeHint(); renderRoute(); showScreen("video");   // showScreen("video") fades the music out and keeps it stopped
+      confetti(); SND.sfx("celebrate");
+      // Baby Taym's "code-win" line, only if that voice file exists: the final video waits for it (3.2 s max; his line is ~3.1 s).
+      // The video is blessed for later play() inside this tap (play + pause), so iPhone still allows its sound.
+      var wait = SND.voice("code-win");
+      if (wait > 0) {
+        var fv = $("video"); $("tap-play").hidden = true; blessingFinal = true;
+        try { var pp = fv.play(); if (pp && pp.catch) pp.catch(function () {}); fv.pause(); } catch (e) {}
+        setTimeout(function () {
+          blessingFinal = false;
+          if (state.screen === "video" && fv.paused && fv.currentTime < 0.1) renderVideo(true);
+        }, Math.round(Math.min(wait, 3.2) * 1000) + 150);
+      } else renderVideo(true);
     } else {
-      $("code-msg").textContent = "Not quite, my dear. Check the order and try again ❤️";
+      $("code-msg").textContent = "Not quite, my dear. Check the order and try again ❤️"; SND.sfx("wrong");
       wrap.classList.add("bad"); nudge(wrap);
       if (navigator.vibrate) try { navigator.vibrate(120); } catch (e) {}
     }
@@ -385,8 +605,8 @@
   // poster is shown instead. "Skip to the hunt" is always there; when the talk ends it becomes "Let's go, Mama!".
   // The video is paused whenever the landing is left (skip, start, reset, any render) or the page is hidden.
   var IV = $("intro-video"), film = $("film"), ivFailed = false;
-  var LOOP_SRC = "media/intro/taym-dance-loop.mp4?v=3", LOOP_POSTER = "media/intro/taym-dance-poster.jpg";
-  var TALK_SRC = "media/intro/captain-taym-intro.mp4?v=3", TALK_POSTER = "media/intro/captain-taym-poster.jpg";
+  var LOOP_SRC = "media/intro/taym-dance-loop.mp4?v=4", LOOP_POSTER = "media/intro/taym-dance-poster.jpg";
+  var TALK_SRC = "media/intro/captain-taym-intro.mp4?v=4", TALK_POSTER = "media/intro/captain-taym-poster.jpg";
   var ivMode = "loop", loopBroken = false, switching = false;
   function setLabel(t) { $("intro-play-label").textContent = t; }
   function introDone(failed) {
@@ -399,7 +619,7 @@
     $("av-start").classList.remove("ready");
   }
   function loadLoop() {
-    ivMode = "loop"; switching = false;
+    ivMode = "loop"; switching = false; SND.duck("talk", false);
     film.classList.remove("playing", "ended", "talk");
     IV.loop = true; IV.muted = true; IV.defaultMuted = true;
     IV.setAttribute("muted", "");
@@ -430,7 +650,10 @@
     loadLoop();
     playLoop();
   }
-  function stopIntro() { try { if (!IV.paused) IV.pause(); } catch (e) {} }
+  function stopIntro() { try { if (!IV.paused) IV.pause(); } catch (e) {} talkDuck(); }
+  // Music ducks while Taym's talking intro plays (his own sound) and comes back when it ends, pauses, is skipped or left.
+  function talkDuck() { SND.duck("talk", ivMode === "talk" && !IV.paused && !IV.ended && state.screen === "avatar"); }
+  ["play", "playing", "pause", "ended", "emptied", "error"].forEach(function (ev) { IV.addEventListener(ev, talkDuck); });
   function introFail() {
     if (ivMode === "loop" && !loopBroken) {   // dance loop missing: fall back to the talking poster + same button
       loopBroken = true; loadLoop(); return;
@@ -541,9 +764,9 @@
   ci.addEventListener("input", function () { if (ci.value.length === 8) ci.blur(); }); // keyboard closes, Unlock is in view
   ci.addEventListener("keydown", function (e) { if (e.key === "Enter") submitCode(); });
   $("code-submit").addEventListener("click", submitCode);
-  $("play-again").addEventListener("click", function () { var v = $("video"); v.currentTime = 0; $("tap-play").hidden = true; var p = v.play(); if (p && p.catch) p.catch(function () { $("tap-play").hidden = false; }); });
-  $("tap-play").addEventListener("click", function () { $("tap-play").hidden = true; var v = $("video"); if (!v.played.length) try { v.currentTime = 0; } catch (e) {} var p = v.play(); if (p && p.catch) p.catch(function () { $("tap-play").hidden = false; }); });
-  $("video").addEventListener("play", function () { $("tap-play").hidden = true; });
+  $("play-again").addEventListener("click", function () { blessingFinal = false; var v = $("video"); v.currentTime = 0; $("tap-play").hidden = true; var p = v.play(); if (p && p.catch) p.catch(function () { $("tap-play").hidden = false; }); });
+  $("tap-play").addEventListener("click", function () { blessingFinal = false; $("tap-play").hidden = true; var v = $("video"); if (!v.played.length) try { v.currentTime = 0; } catch (e) {} var p = v.play(); if (p && p.catch) p.catch(function () { $("tap-play").hidden = false; }); });
+  $("video").addEventListener("play", function () { $("tap-play").hidden = true; if (!blessingFinal) SND.stopVoices(); });
 
   // Hidden reset: long-press the title for 3 seconds
   var title = $("title"), pressT = null;
@@ -551,7 +774,8 @@
   function pressEnd() { clearTimeout(pressT); title.classList.remove("pressing"); }
   function doReset() {
     title.classList.remove("pressing");
-    try { localStorage.removeItem(KEY); } catch (e) {}
+    blessingFinal = false; SND.stopVoices();
+    try { sessionStorage.removeItem(KEY); } catch (e) {}
     $("code-input").value = ""; $("code-msg").textContent = "";
     var v = $("video"); try { v.pause(); } catch (e) {}
     stopIntro(); state = fresh(); render();
