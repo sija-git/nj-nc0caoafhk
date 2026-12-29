@@ -1,7 +1,7 @@
 (function () {
   "use strict";
 
-  // ---------- Content (wording verbatim from treasure-hunt-plan-v2.md) ----------
+  // ---------- Content (wording verbatim from treasure-hunt-plan-v2.md, incl. its v5 "code pieces" section) ----------
   // Each step: qs[0] = HARD, qs[1] = EASY. a = correct answer, o = the 3 wrong options (shown shuffled).
   // Only step 4 has hints (v2 rule). The code-screen hint is CODE_HINT below.
   var STEPS = [
@@ -13,7 +13,7 @@
       ]
     },
     { // 2 Fascino seat storage
-      clue: "Your Fascino has a secret under its seat 🛵",
+      clue: "Your Fascino is hiding a gift under its seat 🛵",
       qs: [
         { q: "Where did you, me and your dad have that amazing meal in Sharjah, right next to your hotel?", a: "Nayaab Haandi", o: ["Bait Al Mandi", "Al Safadi", "Karachi Darbar"] },
         { q: "What is our car number?", a: "KL 59 K 313", o: ["KL 59 K 331", "KL 58 K 313", "KL 13 K 359"] }
@@ -45,9 +45,13 @@
   ];
   var HARD = 0, EASY = 1;
   var LEVELS = ["The tricky one", "Just for us"];
-  var REMINDER = "Got the secret number from the box? Save it somewhere safe 🔐 A surprise is waiting at the end.";
+  // v5 (Dec 30 2026): the digits are no longer in the boxes. After "Found it" on treasures 1-4 the app reveals one code
+  // piece. Treasure 5 (Taym's cradle: letter + big gift) reveals none. Pieces are only rendered once collected.
+  var PIECES = ["11", "09", "20", "25"];
+  var REVEAL_SUB = ["I've pinned it to your map, my dear 📌", "I've pinned it to your map, my dear 📌", "I've pinned it to your map, my dear 📌",
+    "That's all 4! One last treasure to go 💛"];
   var CODE_HINT = "💍 Hint: These 8 numbers are the day I first saw you in person, at Leto Cafe in Dubai Mall. The day everything began.";
-  // Baby Taym counts the treasures on each clue card (exact wording from Sijhah). Counts 1-5 only, never box numbers.
+  // Baby Taym counts the treasures on each clue card (exact wording from Sijhah). Counts 1-5 only, never the code pieces.
   var TAYM_LINES = [
     "Mama! Mama! 1! 🎉",
     "Mama! 2!",
@@ -64,7 +68,7 @@
     { src: "media/step5-adam-kiss.webp", w: 540, h: 720, cap: "our best gift ♡", alt: "Sijhah kissing baby Taym" }
   ];
   var LOCK_MS = 30000, HINT_DELAY = 25000, KEY = "safiya-hunt-v1"; // v4: progress lives in sessionStorage (same key)
-  var SECRET = [1, 1, 0, 9, 2, 0, 2, 5].join(""); // compared only, never displayed
+  var SECRET = PIECES.join(""); // compared only; the pieces are shown one by one as she collects them
 
   // ---------- State ----------
   // v4 fresh start: progress is kept per tab (sessionStorage). A refresh keeps her place; a new tab, a new device or
@@ -81,6 +85,7 @@
     if (!s || typeof s !== "object" || screens.indexOf(s.screen) < 0) return fresh();
     var step = Math.floor(Number(s.step));
     if (!(step >= 0 && step <= 4)) return fresh();
+    if (s.screen === "reminder" && step === 4) s.screen = "code";
     // v1 levels 1 (medium) and 2 (easy) both mean "already missed HARD", so both map to EASY
     var level = Number(s.level) >= 1 ? EASY : HARD;
     var lock = Number(s.lockUntil) || 0;
@@ -103,7 +108,7 @@
   var SND = (function () {
     var AC = window.AudioContext || window.webkitAudioContext;
     var log = window.__sfxLog = [], t0 = Date.now();
-    var V = "?v=4", DIR = "media/audio/", VDIR = "media/intro/voice/", MUTE_KEY = "safiya-hunt-sound";
+    var V = "?v=5", DIR = "media/audio/", VDIR = "media/intro/voice/", MUTE_KEY = "safiya-hunt-sound";
     var NAMES = ["music-loop", "pop", "correct", "wrong", "tick", "fanfare", "celebrate"];
     var VOICES = ["right", "wrong", "count-1", "count-2", "count-3", "count-4", "count-5", "code-win"];
     var MUSIC = 0.2, DUCK = 0.22, SFX_VOL = { pop: 0.55, tick: 0.35, correct: 0.8, wrong: 0.7, fanfare: 0.75, celebrate: 0.85 };
@@ -306,6 +311,7 @@
   }
   function hideOverlays() {
     ["o-lock", "o-clue", "o-reminder"].forEach(function (id) { $(id).hidden = true; });
+    $("rem-piece").textContent = ""; $("rem-text").textContent = "";   // the reveal card holds a piece only while it is open
     closeHint();
   }
   // Progress: a winding road with 5 checkpoints (one per treasure) and a heart marker that floats just above the
@@ -386,9 +392,10 @@
     (function step(ts) {
       if (t0 === null) t0 = ts;
       var k = Math.min(1, (ts - t0) / DUR), e = k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
-      routeF = from + (f - from) * e; placeMarker(path, L, routeF);
+      var tf = routeTarget().f;   // re-read: the map may re-fit mid-glide (e.g. the pieces strip grows), moving the stops
+      routeF = from + (tf - from) * e; placeMarker(path, L, routeF);
       if (k < 1) routeRaf = requestAnimationFrame(step);
-      else { routeF = f; $("route").classList.remove("moving"); }
+      else { routeF = tf; $("route").classList.remove("moving"); }
     })(performance.now());
   }
   // Map size changes (rotation, hint open/close on short phones, screen switch): redraw and re-seat the marker.
@@ -417,9 +424,33 @@
   }
   window.addEventListener("resize", function () { fitRoute(); });
 
+  // ---------- Code pieces (v5) ----------
+  // How many pieces she has: derived from the saved state, so a same-tab refresh restores them and a fresh start
+  // (new tab, hidden reset) has none. Piece N is collected only once she taps "Found it" on treasure N.
+  function collected() {
+    var s = state.screen;
+    if (s === "code" || s === "video") return 4;
+    if (s === "reminder") return Math.min(4, state.step + 1);
+    if (s === "question" || s === "clue") return Math.min(4, state.step);
+    return 0;
+  }
+  function slotsHTML(n, fresh) {
+    var h = "";
+    for (var i = 0; i < 4; i++) h += i < n ? '<b class="pc got' + (i === fresh ? " new" : "") + '">' + PIECES[i] + "</b>" : '<b class="pc empty" aria-hidden="true">?</b>';
+    return h;
+  }
+  function renderPieces(fresh) {
+    var n = collected(), show = state.screen === "question" || state.screen === "clue" || state.screen === "reminder";
+    $("pc-slots").innerHTML = show ? slotsHTML(n, fresh) : "";
+    $("pieces").setAttribute("aria-label", "Secret code pieces: " + (show ? n : 0) + " of 4 collected");
+    $("pieces").classList.toggle("on", show);
+    $("code-pc-slots").innerHTML = state.screen === "code" ? slotsHTML(4, -1) : "";
+  }
+
   function render() {
     clearTimeout(hintTimer); cancelAnimationFrame(lockRaf);
     hideOverlays(); stopIntro();
+    renderPieces(-1);
     renderRoute();
     var s = state.screen;
     if (s === "avatar") { showScreen("avatar"); startLanding(); return; }
@@ -515,10 +546,16 @@
     SND.sfx("fanfare");
     if (!ap.classList.contains("no-art")) SND.voice("count-" + (state.step + 1));
   }
-  function showReminder() {
+  // The reveal card: "Here's your secret code piece N of 4:" + the piece. Sparkle + chime only when she just tapped
+  // "Found it" (not when a refresh restores the card).
+  function showReminder(celebrate) {
+    var i = Math.min(3, state.step);
     $("rem-kicker").textContent = "Treasure " + (state.step + 1) + " found!";
-    $("rem-text").textContent = REMINDER;
+    $("rem-text").textContent = "Here's your secret code piece " + (i + 1) + " of 4:";
+    $("rem-piece").textContent = PIECES[i];
+    $("rem-sub").textContent = REVEAL_SUB[i];
     $("o-reminder").hidden = false;
+    if (celebrate) { SND.sfx("correct"); confetti(); }
   }
 
   // ---------- Hint card ----------
@@ -560,7 +597,7 @@
     if (v === SECRET) {
       $("code-msg").textContent = "";
       state.screen = "video"; save();
-      closeHint(); renderRoute(); showScreen("video");   // showScreen("video") fades the music out and keeps it stopped
+      closeHint(); renderPieces(-1); renderRoute(); showScreen("video");   // showScreen("video") fades the music out and keeps it stopped
       confetti(); SND.sfx("celebrate");
       // Baby Taym's "code-win" line, only if that voice file exists: the final video waits for it (3.2 s max; his line is ~3.1 s).
       // The video is blessed for later play() inside this tap (play + pause), so iPhone still allows its sound.
@@ -605,8 +642,8 @@
   // poster is shown instead. "Skip to the hunt" is always there; when the talk ends it becomes "Let's go, Mama!".
   // The video is paused whenever the landing is left (skip, start, reset, any render) or the page is hidden.
   var IV = $("intro-video"), film = $("film"), ivFailed = false;
-  var LOOP_SRC = "media/intro/taym-dance-loop.mp4?v=4", LOOP_POSTER = "media/intro/taym-dance-poster.jpg";
-  var TALK_SRC = "media/intro/captain-taym-intro.mp4?v=4", TALK_POSTER = "media/intro/captain-taym-poster.jpg";
+  var LOOP_SRC = "media/intro/taym-dance-loop.mp4?v=5", LOOP_POSTER = "media/intro/taym-dance-poster.jpg?v=5";
+  var TALK_SRC = "media/intro/captain-taym-intro.mp4?v=5", TALK_POSTER = "media/intro/captain-taym-poster.jpg?v=5";
   var ivMode = "loop", loopBroken = false, switching = false;
   function setLabel(t) { $("intro-play-label").textContent = t; }
   function introDone(failed) {
@@ -730,7 +767,7 @@
   // ---------- Confetti ----------
   function confetti() {
     if (reduce) return;
-    var box = $("confetti"), bits = ["★", "✦", "♥", "•", "✶"], cols = ["#ff6a2b", "#11998a", "#2d4fd8", "#1d1b33", "#ffb000", "#e8431f"];
+    var box = $("confetti"), bits = ["★", "✦", "♥", "•", "✶"], cols = ["#ff6a2b", "#11998a", "#2d4fd8", "#1d1b33", "#ffb000", "#e8431f"], mine = [];
     for (var i = 0; i < 46; i++) {
       var e = document.createElement("i");
       e.textContent = bits[i % bits.length];
@@ -741,9 +778,10 @@
       e.style.setProperty("--rot", (Math.random() * 720 - 360) + "deg");
       e.style.animationDuration = 1.8 + Math.random() * 1.6 + "s";
       e.style.animationDelay = Math.random() * 0.35 + "s";
-      box.appendChild(e);
+      box.appendChild(e); mine.push(e);
     }
-    setTimeout(function () { box.innerHTML = ""; }, 4200);
+    // each burst clears only its own bits (the answer burst must not wipe the reveal-card burst that follows it)
+    setTimeout(function () { mine.forEach(function (e) { if (e.parentNode) e.parentNode.removeChild(e); }); }, 4200);
   }
 
   // ---------- Events ----------
@@ -751,11 +789,12 @@
   $("av-start").addEventListener("click", leaveLanding);
   $("start").addEventListener("click", function () { state = fresh(); state.screen = "question"; save(); render(); });
   $("found").addEventListener("click", function () {
-    if (state.step < 4) { state.screen = "reminder"; save(); $("o-clue").hidden = true; renderRoute(); showReminder(); }
+    if (state.step < 4) { state.screen = "reminder"; save(); $("o-clue").hidden = true; renderPieces(state.step); renderRoute(); showReminder(true); }
     else { state.screen = "code"; save(); render(); }
   });
   $("next-step").addEventListener("click", function () {
     state.step += 1; state.level = HARD; state.lockUntil = 0; state.screen = "question"; save(); render();
+    renderPieces(state.step - 1);   // the piece she just got lands on the strip with a little pop
   });
   $("hint-close").addEventListener("click", closeHint);
   $("code-hint-chip").addEventListener("click", function () { openHint(CODE_HINT); });

@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex">
 <title>For Safiya ❤️</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -36,6 +36,11 @@
       <g class="r-marker" id="route-marker"><g class="rm-scale"><g class="rm-bob"><g transform="translate(0 -41) scale(1.25)"><path class="rm-heart" d="M0-6C-3-11-12-11-12-4c0 6 8 10 12 14 4-4 12-8 12-14 0-7-9-7-12-2z"/><path class="rm-shine" d="M-8-5c0-2 1.5-3.5 3.5-3.5"/></g></g></g></g>
     </svg>
   </div>
+  <!-- v5 code pieces: the app reveals one piece after each "Found it" (treasures 1-4). Only collected pieces are ever rendered. -->
+  <div class="pieces" id="pieces" role="group" aria-label="Secret code pieces: 0 of 4 collected">
+    <span class="pc-label hand" aria-hidden="true">code pieces 🔐</span>
+    <span class="pc-slots" id="pc-slots"></span>
+  </div>
 </header>
 
 <!-- v4 sound toggle (music + SFX + Taym voice lines), remembered for this tab -->
@@ -49,8 +54,8 @@
       <span class="ptape ptape-b" aria-hidden="true"></span>
       <div class="film" id="film">
         <video id="intro-video" autoplay muted loop playsinline webkit-playsinline preload="auto" disablepictureinpicture
-          poster="media/intro/taym-dance-poster.jpg" src="media/intro/taym-dance-loop.mp4?v=4" aria-label="Baby Captain Taym dancing"></video>
-        <img class="film-still" id="film-still" src="media/intro/captain-taym-poster.jpg" width="720" height="1280" alt="" aria-hidden="true" decoding="async">
+          poster="media/intro/taym-dance-poster.jpg?v=5" src="media/intro/taym-dance-loop.mp4?v=5" aria-label="Baby Captain Taym dancing"></video>
+        <img class="film-still" id="film-still" src="media/intro/captain-taym-poster.jpg?v=5" width="720" height="1280" alt="" aria-hidden="true" decoding="async">
         <button class="film-play" id="intro-play" type="button"><span class="fp-ico" aria-hidden="true">🔊</span><span id="intro-play-label">Tap to hear me, Mama!</span></button>
         <p class="film-fail" id="film-fail" hidden>Taym's video is taking a little nap 😴<br>Tap Start, Mama!</p>
       </div>
@@ -62,7 +67,7 @@
     </div>
   </section>
 
-  <!-- INTRO: one idea, every treasure = a gift + a secret number -->
+  <!-- INTRO: one idea, every treasure = a gift, and the app gives a secret code piece for it -->
   <section class="screen" id="s-intro">
     <div class="intro-card">
       <div class="intro-top">
@@ -77,7 +82,6 @@
           <rect class="gc-lid" x="6" y="50" width="104" height="22" rx="4"/>
           <rect class="gc-rib" x="50" y="50" width="16" height="88"/>
           <path class="gc-bow" d="M58 50c-14-20-34-12-24-2 6 5 24 2 24 2zM58 50c14-20 34-12 24-2-6 5-24 2-24 2z"/>
-          <path class="gc-string" d="M60 48C92 22 118 30 122 62"/>
           <g class="gc-tag" transform="translate(104 60) rotate(12)">
             <path d="M0 14L14 0h46v62H14L0 48z"/>
             <circle class="gc-hole" cx="10" cy="31" r="3.4"/>
@@ -87,7 +91,7 @@
           </g>
         </svg>
       </div>
-      <p class="intro-msg" id="intro-reminder">Each treasure hides a <span class="hl hl-gift">gift</span> and a <span class="hl hl-code">secret number</span>. Keep every number safe 🔐 You'll need them all for a big surprise at the end.</p>
+      <p class="intro-msg" id="intro-reminder">Each treasure hides a <span class="hl hl-gift">gift</span> 🎁. Find it, and I'll give you a <span class="hl hl-code">secret code piece</span> 🔐. Collect them all for a big surprise at the end.</p>
     </div>
     <button class="btn primary" id="start">Let's begin ❤️</button>
   </section>
@@ -119,7 +123,11 @@
         <figcaption class="hand">that shy smile ☕</figcaption>
       </figure>
       <p class="hand greet">The final lock…</p>
-      <h2 class="bold code-title" id="code-text">Enter the 8 numbers from your boxes, in order.</h2>
+      <div class="code-pieces" id="code-pieces" role="group" aria-label="Your secret code pieces">
+        <span class="pc-label hand" aria-hidden="true">your code pieces 🔐</span>
+        <span class="pc-slots" id="code-pc-slots"></span>
+      </div>
+      <h2 class="bold code-title" id="code-text">Type all 8 numbers from your code pieces, in order.</h2>
       <div class="hint-slot" id="code-hint-slot"></div>
       <label class="code-wrap" id="code-wrap">
         <input id="code-input" type="text" inputmode="numeric" pattern="[0-9]*" enterkeyhint="go" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="8 digit code">
@@ -168,7 +176,7 @@
       <div class="ph" id="clue-ph"><img id="clue-img" alt="" decoding="async"></div>
       <figcaption class="hand" id="clue-cap"></figcaption>
     </figure>
-    <!-- Taym's own corner: he counts the treasures (1-5 only, never the box numbers). Art: media/intro/taym-corner.jpg -->
+    <!-- Taym's own corner: he counts the treasures (1-5 only, never the code pieces). Art: media/intro/taym-corner.jpg -->
     <div class="taym-pop" id="taym-pop">
       <p class="taym-say" id="taym-say"></p>
       <div class="taym" role="img" aria-label="Baby Taym cheering">
@@ -182,11 +190,14 @@
   </div>
 </div>
 
+<!-- v5 reveal card (replaces the old reminder card): shows the code piece for the treasure she just found -->
 <div class="overlay" id="o-reminder" hidden>
-  <div class="modal">
+  <div class="modal reveal">
     <div class="modal-icon" aria-hidden="true">🔐</div>
     <p class="hand modal-kicker" id="rem-kicker">Treasure found!</p>
-    <p class="bold rem-text" id="rem-text">Got the secret number from the box? Save it somewhere safe 🔐 A surprise is waiting at the end.</p>
+    <p class="bold rem-text" id="rem-text"></p>
+    <p class="piece-big" id="rem-piece" aria-live="polite"></p>
+    <p class="hand rem-sub" id="rem-sub"></p>
     <button class="btn primary" id="next-step">On to the next treasure →</button>
   </div>
 </div>
@@ -200,6 +211,6 @@
 
 <div id="confetti" aria-hidden="true"></div>
 
-<script src="app.js?v=4"></script>
+<script src="app.js?v=5"></script>
 </body>
 </html>
