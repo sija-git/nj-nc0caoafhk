@@ -108,7 +108,7 @@
   var SND = (function () {
     var AC = window.AudioContext || window.webkitAudioContext;
     var log = window.__sfxLog = [], t0 = Date.now();
-    var V = "?v=5", DIR = "media/audio/", VDIR = "media/intro/voice/", MUTE_KEY = "safiya-hunt-sound";
+    var V = "?v=6", DIR = "media/audio/", VDIR = "media/intro/voice/", MUTE_KEY = "safiya-hunt-sound";
     var NAMES = ["music-loop", "pop", "correct", "wrong", "tick", "fanfare", "celebrate"];
     var VOICES = ["right", "wrong", "count-1", "count-2", "count-3", "count-4", "count-5", "code-win"];
     var MUSIC = 0.2, DUCK = 0.22, SFX_VOL = { pop: 0.55, tick: 0.35, correct: 0.8, wrong: 0.7, fanfare: 0.75, celebrate: 0.85 };
@@ -294,7 +294,12 @@
     t.setAttribute("aria-label", m ? "Sound off. Tap to turn sound on" : "Sound on. Tap to mute");
     t.setAttribute("aria-pressed", m ? "true" : "false");
   }
-  $("snd-toggle").addEventListener("click", function () { SND.setMuted(!SND.muted()); paintToggle(); SND.sfx("pop"); });
+  $("snd-toggle").addEventListener("click", function () {
+    SND.setMuted(!SND.muted()); paintToggle(); SND.sfx("pop");
+    // v6: the toggle also silences Taym's talking intro and the final video (the dance loop is always silent).
+    try { if (ivMode === "talk") IV.muted = SND.muted(); } catch (e) {}
+    try { $("video").muted = SND.muted(); } catch (e) {}
+  });
   paintToggle();
 
   // ---------- Rendering ----------
@@ -642,9 +647,38 @@
   // poster is shown instead. "Skip to the hunt" is always there; when the talk ends it becomes "Let's go, Mama!".
   // The video is paused whenever the landing is left (skip, start, reset, any render) or the page is hidden.
   var IV = $("intro-video"), film = $("film"), ivFailed = false;
-  var LOOP_SRC = "media/intro/taym-dance-loop.mp4?v=5", LOOP_POSTER = "media/intro/taym-dance-poster.jpg?v=5";
-  var TALK_SRC = "media/intro/captain-taym-intro.mp4?v=5", TALK_POSTER = "media/intro/captain-taym-poster.jpg?v=5";
+  var LOOP_SRC = "media/intro/taym-dance-loop.mp4?v=6", LOOP_POSTER = "media/intro/taym-dance-poster.jpg?v=6";
+  var TALK_SRC = "media/intro/captain-taym-intro.mp4?v=6", TALK_POSTER = "media/intro/captain-taym-poster.jpg?v=6";
   var ivMode = "loop", loopBroken = false, switching = false;
+  // v6: smooth loop -> talk. Changing the <video> src blanks the frame (cream background, then the talking video's
+  // own fade-in from dark, ~0.35 s). So the last loop frame is copied to #film-hold and kept on top until the talk
+  // has faded in (currentTime >= 0.38), then the hold fades out over 260 ms. Replay from the end keeps the end still
+  // (.warming) the same way.
+  var HOLD = $("film-hold"), holdTimer = null, warmTimer = null;
+  function holdLoopFrame() {
+    try {
+      if (!HOLD || !HOLD.getContext || IV.readyState < 2 || !IV.videoWidth) return false;
+      HOLD.width = IV.videoWidth; HOLD.height = IV.videoHeight;
+      HOLD.getContext("2d").drawImage(IV, 0, 0, HOLD.width, HOLD.height);
+      HOLD.classList.remove("fade"); HOLD.classList.add("on");
+      return true;
+    } catch (e) { return false; }
+  }
+  function releaseHold() {
+    clearTimeout(holdTimer); holdTimer = null;
+    if (!HOLD || !HOLD.classList.contains("on")) return;
+    HOLD.classList.add("fade");
+    setTimeout(function () { HOLD.classList.remove("on", "fade"); }, 300);
+  }
+  function watchBright(done) {
+    var t0 = Date.now();
+    (function tick() {
+      if (ivMode !== "talk") { done(false); return; }
+      if ((IV.currentTime >= 0.38 && IV.readyState >= 2) || IV.ended || Date.now() - t0 > 1600) { done(true); return; }
+      setTimeout(tick, 40);
+    })();
+  }
+  function endWarm() { clearTimeout(warmTimer); warmTimer = null; film.classList.remove("warming"); }
   function setLabel(t) { $("intro-play-label").textContent = t; }
   function introDone(failed) {
     $("av-skip").hidden = true; $("av-start").hidden = false;
@@ -657,7 +691,8 @@
   }
   function loadLoop() {
     ivMode = "loop"; switching = false; SND.duck("talk", false);
-    film.classList.remove("playing", "ended", "talk");
+    film.classList.remove("playing", "ended", "talk"); endWarm(); releaseHold();
+    IV.muted = true;
     IV.loop = true; IV.muted = true; IV.defaultMuted = true;
     IV.setAttribute("muted", "");
     IV.poster = loopBroken ? TALK_POSTER : LOOP_POSTER;
@@ -705,7 +740,12 @@
     if (ivFailed) return;
     var fv = $("video"); try { if (!fv.paused) fv.pause(); } catch (e) {}
     var fromLoop = ivMode === "loop";
+    var held = false;
+    if (fromLoop && !loopBroken) held = holdLoopFrame();
     ivMode = "talk";
+    if (!fromLoop && (restart || IV.ended || film.classList.contains("ended"))) {
+      endWarm(); film.classList.add("warming");   // keep the end still up while the talk fades in from dark
+    }
     film.classList.remove("ended"); film.classList.add("talk");
     if (fromLoop) {
       switching = true;
@@ -716,7 +756,11 @@
     } else if (restart || IV.ended) {
       try { IV.currentTime = 0; } catch (e) {}
     }
-    IV.muted = false; IV.defaultMuted = false; IV.removeAttribute("muted"); IV.volume = 1;
+    IV.muted = SND.muted(); IV.defaultMuted = false;
+    if (SND.muted()) IV.setAttribute("muted", ""); else IV.removeAttribute("muted");
+    IV.volume = 1;
+    if (held) { clearTimeout(holdTimer); watchBright(function () { releaseHold(); }); }
+    if (film.classList.contains("warming")) { clearTimeout(warmTimer); watchBright(function () { endWarm(); }); }
     $("intro-play").hidden = true;
     $("av-skip").hidden = false; $("av-start").hidden = true;
     var p = IV.play();

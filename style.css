@@ -425,6 +425,12 @@ body.vid .title{font-size:24px}
    overlay always covered the video: audio played, picture stayed frozen. Keep these selectors more specific. */
 .polaroid img.film-still{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:none;pointer-events:none}
 .film.ended .film-still,.polaroid .film.ended img.film-still{display:block}
+/* v6: replay from the end keeps the end still on top until the talk has faded in from dark */
+.film.warming .film-still,.polaroid .film.warming img.film-still{display:block}
+/* v6: last dance-loop frame, held over the video while the src switches to the talking intro, then faded out */
+.film canvas.film-hold{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;opacity:0;visibility:hidden}
+.film canvas.film-hold.on{opacity:1;visibility:visible}
+.film canvas.film-hold.on.fade{opacity:0;transition:opacity .26s ease-out}
 /* Big play button: over the poster's chest (≈52-76% of the height), never over the subtitle band at the bottom. */
 .film-play{position:absolute;left:50%;top:64%;transform:translate(-50%,-50%);display:inline-flex;align-items:center;gap:9px;white-space:nowrap;
   min-height:60px;padding:0 20px 0 9px;border:3px solid var(--ink);border-radius:40px;cursor:pointer;touch-action:manipulation;
@@ -433,8 +439,8 @@ body.vid .title{font-size:24px}
 .film-play[hidden]{display:none}
 .fp-ico{flex:none;width:min(40px,calc(var(--fw) * .15));height:min(40px,calc(var(--fw) * .15));border-radius:50%;display:grid;place-items:center;font-size:17px;padding-left:3px;color:var(--orange);background:var(--ink)}
 .film-play:active{transform:translate(-50%,-50%) scale(.96)}
-@keyframes tapbounce{0%,100%{translate:0 0}12%{translate:0 -9px}24%{translate:0 0}36%{translate:0 -5px}48%{translate:0 0}}
-.film.ended .film-play{top:62%;min-height:50px;font-size:min(17px,calc(var(--fw) * .064));animation:none;background:var(--paper)}
+@keyframes tapbounce{0%,100%{translate:0 0}14%{translate:0 -7px}28%{translate:0 0}40%{translate:0 -3px}52%{translate:0 0}}
+.film.ended .film-play{top:74%;min-height:50px;font-size:min(17px,calc(var(--fw) * .064));animation:none;background:var(--paper)}
 .film.ended .fp-ico{width:32px;height:32px;font-size:15px;background:var(--orange);color:var(--ink)}
 .film-fail{position:absolute;left:10px;right:10px;bottom:16%;margin:0;padding:10px 12px;font-family:var(--hand);font-size:21px;line-height:1.15;color:var(--ink);
   background:var(--paper);border:2.5px solid var(--ink);border-radius:12px;box-shadow:3px 4px 0 var(--ink)}
