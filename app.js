@@ -377,56 +377,125 @@
     }
   }
 
-  // ---------- Landing: Captain Taym's video message ----------
-  // Poster first with a big "Tap to hear Taym" button; it plays inline with sound only after her tap.
-  // "Skip to the hunt" is always there; when the video ends it becomes "Let's go, Mama!". The video is paused whenever
-  // the landing is left (skip, start, reset, any render) or the page is hidden, so two tracks never play together.
+  // ---------- Landing: Taym's silent dance loop, then his talking message ----------
+  // On load the silent dance loop (taym-dance-loop.mp4) autoplays muted + looping, with a bouncing
+  // "Tap to hear me, Mama!" button. The tap is the user gesture: the SAME <video> switches to the talking intro
+  // (captain-taym-intro.mp4) and plays it from 0 with sound, all inside that tap. If muted autoplay is blocked
+  // (e.g. Low Power Mode) the loop's poster stays with the same button. If the loop can't load, the talking
+  // poster is shown instead. "Skip to the hunt" is always there; when the talk ends it becomes "Let's go, Mama!".
+  // The video is paused whenever the landing is left (skip, start, reset, any render) or the page is hidden.
   var IV = $("intro-video"), film = $("film"), ivFailed = false;
+  var LOOP_SRC = "media/intro/taym-dance-loop.mp4?v=3", LOOP_POSTER = "media/intro/taym-dance-poster.jpg";
+  var TALK_SRC = "media/intro/captain-taym-intro.mp4?v=3", TALK_POSTER = "media/intro/captain-taym-poster.jpg";
+  var ivMode = "loop", loopBroken = false, switching = false;
+  function setLabel(t) { $("intro-play-label").textContent = t; }
   function introDone(failed) {
     $("av-skip").hidden = true; $("av-start").hidden = false;
     $("av-start").classList.toggle("ready", !failed);
   }
-  function startLanding() {
-    if (IV.played && IV.played.length) try { IV.load(); } catch (e) {}   // back to the poster after a replay/reset
-    film.classList.remove("playing", "ended");
-    $("intro-play-label").textContent = "Tap to hear Taym";
-    $("intro-play").hidden = ivFailed;
-    $("av-skip").hidden = ivFailed; $("av-start").hidden = !ivFailed;
+  function showLoopButton() {
+    $("intro-play").hidden = false;
+    $("av-skip").hidden = false; $("av-start").hidden = true;
     $("av-start").classList.remove("ready");
+  }
+  function loadLoop() {
+    ivMode = "loop"; switching = false;
+    film.classList.remove("playing", "ended", "talk");
+    IV.loop = true; IV.muted = true; IV.defaultMuted = true;
+    IV.setAttribute("muted", "");
+    IV.poster = loopBroken ? TALK_POSTER : LOOP_POSTER;
+    try { IV.src = loopBroken ? TALK_SRC : LOOP_SRC; IV.load(); } catch (e) {}
+    if (loopBroken) { try { IV.currentTime = 0; } catch (e) {} }
+    setLabel("Tap to hear me, Mama!");
+    showLoopButton();
+  }
+  function playLoop() {
+    if (loopBroken || ivMode !== "loop" || ivFailed) return;
+    // iOS only autoplays inline when the element is muted; set every flag before play().
+    IV.muted = true; IV.defaultMuted = true; IV.setAttribute("muted", "");
+    IV.playsInline = true; IV.setAttribute("playsinline", ""); IV.setAttribute("webkit-playsinline", "");
+    IV.loop = true;
+    var p = IV.play();
+    if (p && p.catch) p.catch(function () { /* autoplay blocked (e.g. Low Power Mode): poster + tap button stay; retried below */ });
+  }
+  // Retry the muted loop on the first touch/click anywhere and whenever the page becomes visible again.
+  function retryLoop() {
+    if (state.screen === "avatar" && ivMode === "loop" && IV.paused && !document.hidden) playLoop();
+  }
+  ["touchstart", "pointerdown", "click"].forEach(function (ev) { document.addEventListener(ev, retryLoop, {passive: true, capture: true}); });
+  window.addEventListener("pageshow", retryLoop);
+  IV.addEventListener("loadeddata", function () { if (state.screen === "avatar" && ivMode === "loop" && IV.paused) playLoop(); });
+  function startLanding() {
+    if (ivFailed) { film.classList.add("failed"); $("intro-play").hidden = true; $("film-fail").hidden = false; introDone(true); return; }
+    loadLoop();
+    playLoop();
   }
   function stopIntro() { try { if (!IV.paused) IV.pause(); } catch (e) {} }
   function introFail() {
+    if (ivMode === "loop" && !loopBroken) {   // dance loop missing: fall back to the talking poster + same button
+      loopBroken = true; loadLoop(); return;
+    }
     if (ivFailed) return;
     ivFailed = true; film.classList.add("failed"); film.classList.remove("playing");
     $("intro-play").hidden = true; $("film-fail").hidden = false;
     introDone(true);
   }
-  function playIntro() {
+  // Called straight from her tap (button or video), so iOS allows sound.
+  function hearTalk(restart) {
     if (ivFailed) return;
     var fv = $("video"); try { if (!fv.paused) fv.pause(); } catch (e) {}
-    if (IV.ended) try { IV.currentTime = 0; } catch (e) {}
-    IV.muted = false; IV.volume = 1;
-    $("intro-play").hidden = true; film.classList.remove("ended");
+    var fromLoop = ivMode === "loop";
+    ivMode = "talk";
+    film.classList.remove("ended"); film.classList.add("talk");
+    if (fromLoop) {
+      switching = true;
+      IV.loop = false; IV.poster = TALK_POSTER;
+      try { IV.pause(); } catch (e) {}
+      IV.src = TALK_SRC;
+      try { IV.load(); } catch (e) {}
+    } else if (restart || IV.ended) {
+      try { IV.currentTime = 0; } catch (e) {}
+    }
+    IV.muted = false; IV.defaultMuted = false; IV.removeAttribute("muted"); IV.volume = 1;
+    $("intro-play").hidden = true;
+    $("av-skip").hidden = false; $("av-start").hidden = true;
     var p = IV.play();
+    switching = false;
     if (p && p.catch) p.catch(function (err) {
       if (err && err.name === "NotSupportedError") introFail();
-      else if (!ivFailed && IV.paused) $("intro-play").hidden = false;   // e.g. interrupted: offer the tap again
+      else if (!ivFailed && IV.paused) { $("intro-play").hidden = false; setLabel("Tap to hear me, Mama!"); }
     });
   }
-  IV.addEventListener("play", function () { film.classList.add("playing"); film.classList.remove("ended"); $("intro-play").hidden = true; });
+  function onTap() {
+    if (ivMode === "loop") hearTalk(true);
+    else hearTalk(IV.ended || film.classList.contains("ended"));
+  }
+  IV.addEventListener("play", function () {
+    // The loop has autoplay, so a reload straight onto a later screen (saved progress) would start it hidden. Never let it run off the landing.
+    if (state.screen !== "avatar") { stopIntro(); return; }
+    if (ivMode !== "talk") return;
+    film.classList.add("playing"); film.classList.remove("ended"); $("intro-play").hidden = true;
+  });
   IV.addEventListener("pause", function () {
-    if (IV.ended || ivFailed) return;
+    if (ivMode !== "talk" || switching || IV.ended || ivFailed) return;
     film.classList.remove("playing"); $("intro-play").hidden = false;
   });
   IV.addEventListener("ended", function () {
+    if (ivMode !== "talk") { if (ivMode === "loop" && !loopBroken) playLoop(); return; }   // loop fallback if loop attr ignored
     film.classList.remove("playing"); film.classList.add("ended");
-    $("intro-play-label").textContent = "Hear Taym again ↺"; $("intro-play").hidden = false;
+    setLabel("Hear Taym again ↺"); $("intro-play").hidden = false;
     introDone(false);
   });
   IV.addEventListener("error", introFail);
-  IV.addEventListener("click", function () { if (IV.paused) playIntro(); else IV.pause(); });
-  $("intro-play").addEventListener("click", playIntro);
-  document.addEventListener("visibilitychange", function () { if (document.hidden) stopIntro(); });
+  IV.addEventListener("click", function () {
+    if (ivMode === "loop") { hearTalk(true); return; }
+    if (IV.paused) hearTalk(IV.ended); else IV.pause();
+  });
+  $("intro-play").addEventListener("click", onTap);
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) stopIntro();
+    else if (state.screen === "avatar" && ivMode === "loop" && !ivFailed) playLoop();
+  });
   function leaveLanding() { stopIntro(); state = fresh(); state.screen = "intro"; save(); render(); }
 
   // Taym's corner art missing: hide him (and his bubble) quietly, the rest of the clue card is unchanged.

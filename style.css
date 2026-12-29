@@ -421,17 +421,19 @@ body.vid .title{font-size:24px}
 #intro-video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block;cursor:pointer;background:transparent}
 .taym-film figcaption{font-size:min(21px,calc(var(--fw) * .074));padding:7px 0 9px;white-space:nowrap}
 /* After the last frame (a fade to dark) the poster comes back, so the frame stays bright and friendly. */
-.film-still{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:none;pointer-events:none}
-.film.ended .film-still{display:block}
+/* ios2 fix: ".polaroid img{display:block}" (0,1,1) used to beat ".film-still{display:none}" (0,1,0), so this poster
+   overlay always covered the video: audio played, picture stayed frozen. Keep these selectors more specific. */
+.polaroid img.film-still{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:none;pointer-events:none}
+.film.ended .film-still,.polaroid .film.ended img.film-still{display:block}
 /* Big play button: over the poster's chest (≈52-76% of the height), never over the subtitle band at the bottom. */
 .film-play{position:absolute;left:50%;top:64%;transform:translate(-50%,-50%);display:inline-flex;align-items:center;gap:9px;white-space:nowrap;
   min-height:60px;padding:0 20px 0 9px;border:3px solid var(--ink);border-radius:40px;cursor:pointer;touch-action:manipulation;
   font-family:var(--sans);font-weight:800;font-size:min(19px,calc(var(--fw) * .068));color:var(--ink);background:var(--orange);
-  box-shadow:0 0 0 5px var(--paper),5px 7px 0 5px rgba(29,27,51,.55);animation:playhi 2.4s ease-in-out 1s infinite}
+  box-shadow:0 0 0 5px var(--paper),5px 7px 0 5px rgba(29,27,51,.55);animation:tapbounce 1.5s ease-in-out .6s infinite}
 .film-play[hidden]{display:none}
 .fp-ico{flex:none;width:min(40px,calc(var(--fw) * .15));height:min(40px,calc(var(--fw) * .15));border-radius:50%;display:grid;place-items:center;font-size:17px;padding-left:3px;color:var(--orange);background:var(--ink)}
 .film-play:active{transform:translate(-50%,-50%) scale(.96)}
-@keyframes playhi{0%,70%,100%{scale:1}35%{scale:1.05}}
+@keyframes tapbounce{0%,100%{translate:0 0}12%{translate:0 -9px}24%{translate:0 0}36%{translate:0 -5px}48%{translate:0 0}}
 .film.ended .film-play{top:62%;min-height:50px;font-size:min(17px,calc(var(--fw) * .064));animation:none;background:var(--paper)}
 .film.ended .fp-ico{width:32px;height:32px;font-size:15px;background:var(--orange);color:var(--ink)}
 .film-fail{position:absolute;left:10px;right:10px;bottom:16%;margin:0;padding:10px 12px;font-family:var(--hand);font-size:21px;line-height:1.15;color:var(--ink);
@@ -448,6 +450,9 @@ body.vid .title{font-size:24px}
 @keyframes glow{0%,100%{box-shadow:4px 5px 0 var(--ink)}50%{box-shadow:4px 5px 0 var(--ink),0 0 0 7px rgba(255,106,43,.25)}}
 @media (max-height:720px){.taym-film{margin-top:10px;padding:7px 7px 0}.taym-film figcaption{font-size:18px;padding:5px 0 7px}#s-avatar{gap:12px}}
 @media (max-width:380px){.film-play{min-height:54px;padding:0 15px 0 7px;gap:7px}.fp-ico{font-size:15px}}
+/* v3: the longer "Tap to hear me, Mama!" label must stay inside the frame on small phones. */
+.film-play{max-width:calc(100% - 12px)}
+@media (max-width:380px),(max-height:700px){.film-play{font-size:15px;padding:0 12px 0 6px;gap:6px;min-height:50px}.film-play .fp-ico{width:30px;height:30px;font-size:14px}}
 
 /* ===== v5: Taym's corner on the clue card (media/intro/taym-corner.jpg, a square face crop of the poster, circled here) ===== */
 .clue-row{display:flex;align-items:flex-end;justify-content:center;gap:18px;margin:0 0 8px}
