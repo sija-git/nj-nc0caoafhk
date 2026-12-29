@@ -35,8 +35,8 @@
           hint: "Think misty hills, a zorb ball and a cooking class 😄" }
       ]
     },
-    { // 5 Adam's cradle (spelling of the answer is exact)
-      clue: "The last treasure is with the best gift we ever got. Check Adam's cradle 👶",
+    { // 5 Taym's cradle (spelling of the answer is exact)
+      clue: "The last treasure is with the best gift we ever got. Check Taym's cradle 👶",
       qs: [
         { q: "Which day did we go on the Dubai dinner cruise?", a: "18 September", o: ["12 September", "15 September", "21 September"] },
         { q: "What is Sijhah's father's full name?", a: "Mohammed Sadique EK", o: ["Muhammad Sadique EK", "Mohammed Siddique EK", "Mohammed Sadique KE"] }
@@ -61,7 +61,7 @@
     { src: "media/step2-dubai-frame.webp", w: 540, h: 720, cap: "us at the Dubai Frame ✨", alt: "Selfie at the Dubai Frame" },
     { src: "media/step3-nikah-stage.webp", w: 720, h: 540, cap: "our nikah, under the palms 🤍", alt: "Our nikah stage under the coconut palms" },
     { src: "media/step4-zorb-ball.webp", w: 540, h: 720, cap: "rolling into married life 😄", alt: "Us inside the zorb ball in Madikeri" },
-    { src: "media/step5-adam-kiss.webp", w: 540, h: 720, cap: "our best gift ♡", alt: "Sijhah kissing baby Adam" }
+    { src: "media/step5-adam-kiss.webp", w: 540, h: 720, cap: "our best gift ♡", alt: "Sijhah kissing baby Taym" }
   ];
   var LOCK_MS = 30000, HINT_DELAY = 25000, KEY = "safiya-hunt-v1"; // key kept so old saves are migrated by load()
   var SECRET = [1, 1, 0, 9, 2, 0, 2, 5].join(""); // compared only, never displayed
