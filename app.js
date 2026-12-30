@@ -2,28 +2,31 @@
   "use strict";
 
   // ---------- Content (wording verbatim from treasure-hunt-plan-v2.md, incl. its v5 "code pieces" section) ----------
-  // Each step: qs[0] = HARD, qs[1] = EASY. a = correct answer, o = the 3 wrong options (shown shuffled).
+  // Each step: qs[0] = HARD, qs[1..] = rotating easy backup pool. a = correct answer, o = the 3 wrong options (shown shuffled).
   // Only step 4 has hints (v2 rule). The code-screen hint is CODE_HINT below.
   var STEPS = [
     { // 1 Desk drawer
       clue: "Where Sijhah pretends to work 😄 Open the drawer of his desk.",
       qs: [
         { q: "Which app did I send you my very first message on?", a: "Botim", o: ["WhatsApp", "Instagram", "Telegram"] },
-        { q: "What flowers did you make me water every day?", a: "Roses", o: ["Sunflowers", "Tulips", "Lilies"] }
+        { q: "What date did we first meet?", a: "11 September 2025", o: ["9 November 2025", "11 October 2025", "1 September 2025"] },
+        { q: "Which cafe did we first meet at?", a: "Leto Cafe", o: ["Cafe Bateel", "Paul", "% Arabica"] }
       ]
     },
     { // 2 Fascino seat storage
       clue: "Your Fascino is hiding a gift under its seat 🛵",
       qs: [
         { q: "Where did you, me and your dad have that amazing meal in Sharjah, right next to your hotel?", a: "Nayaab Haandi", o: ["Bait Al Mandi", "Al Safadi", "Karachi Darbar"] },
-        { q: "What is our car number?", a: "KL 59 K 313", o: ["KL 59 K 331", "KL 58 K 313", "KL 13 K 359"] }
+        { q: "What is our car number?", a: "KL 59 K 313", o: ["KL 59 K 331", "KL 58 K 313", "KL 13 K 359"] },
+        { q: "What was our wedding song?", a: "Arz Kiya Hai", o: ["Tum Hi Ho", "Raabta", "Kesariya"] }
       ]
     },
     { // 3 Under the wedding clothes
       clue: "Go back to where our wedding day is kept. Check under our wedding clothes 💍",
       qs: [
         { q: "What colour shirt did I wear the night before our wedding?", a: "White", o: ["Black", "Maroon", "Navy blue"] },
-        { q: "Where did we get married?", a: "Cheshire Village, Mattool", o: ["Kannur convention centre", "Payyanur auditorium", "Calicut beach resort"] }
+        { q: "Where did we get married?", a: "Cheshire Village, Mattool", o: ["Kannur convention centre", "Payyanur auditorium", "Calicut beach resort"] },
+        { q: "What date did we get married?", a: "1 January 2026", o: ["1 February 2026", "11 January 2026", "31 December 2025"] }
       ]
     },
     { // 4 Car front passenger seat (the only step with hints)
@@ -39,11 +42,107 @@
       clue: "The last treasure is with the best gift we ever got. Check Taym's cradle 👶",
       qs: [
         { q: "Which day did we go on the Dubai dinner cruise?", a: "18 September", o: ["12 September", "15 September", "21 September"] },
-        { q: "What is Sijhah's father's full name?", a: "Mohammed Sadique EK", o: ["Muhammad Sadique EK", "Mohammed Siddique EK", "Mohammed Sadique KE"] }
+        { q: "What is Sijhah's father's full name?", a: "Mohammed Sadique EK", o: ["Muhammad Sadique EK", "Mohammed Siddique EK", "Mohammed Sadique KE"] },
+        { q: "When was Taym born?", a: "11 November 2026", o: ["11 October 2026", "1 November 2026", "21 November 2026"] }
       ]
     }
   ];
   var HARD = 0, EASY = 1;
+  // ---------- Rotating backup questions ----------
+  function questionPool(step) {
+    var own = [], passed = [], later = [];
+    function safe(q, owner) {
+      for (var k = step + 1; k < STEPS.length; k++) {
+        var m = STEPS[k].qs[0];
+        var text = q.q.toLowerCase(), answer = q.a.toLowerCase();
+        if (text === m.q.toLowerCase()) return false;
+        var target = m.a.toLowerCase();
+        if (answer === target || answer.indexOf(target) >= 0 || text.indexOf(target) >= 0) return false;
+      }
+      return true;
+    }
+    STEPS.forEach(function (st, i) {
+      st.qs.slice(1).forEach(function (q) {
+        var item = { id: q.q, owner: i, q: q };
+        if (i === step) own.push(item);
+        else if (i < step) passed.push(item);
+        else if (safe(q, i)) later.push(item);
+      });
+    });
+    return [own, passed, later];
+  }
+  function findQuestion(id) {
+    for (var i = 0; i < STEPS.length; i++)
+      for (var j = 0; j < STEPS[i].qs.length; j++)
+        if (STEPS[i].qs[j].q === id) return STEPS[i].qs[j];
+    return null;
+  }
+  function newQuiz(step, previous) {
+    var main = STEPS[step].qs[0].q;
+    var history = previous ? previous.history.slice() : [];
+    if (history.indexOf(main) < 0) history.push(main);
+    return { current: main, seen: [], history: history, orders: previous ? previous.orders : {} };
+  }
+  function restoreQuiz(saved, step, level) {
+    var valid = saved && typeof saved === "object" && !Array.isArray(saved);
+    var z = newQuiz(step, null);
+    if (valid) {
+      if (Array.isArray(saved.history)) saved.history.forEach(function (id) {
+        if (findQuestion(id) && z.history.indexOf(id) < 0) z.history.push(id);
+      });
+      if (saved.orders && typeof saved.orders === "object" && !Array.isArray(saved.orders)) {
+        STEPS.forEach(function (st) { st.qs.forEach(function (q) {
+          if (!Object.prototype.hasOwnProperty.call(saved.orders, q.q)) return;
+          var o = saved.orders[q.q], all = [q.a].concat(q.o);
+          if (Array.isArray(o) && o.length === all.length && all.every(function (x) { return o.indexOf(x) >= 0; })) z.orders[q.q] = o.slice();
+        }); });
+      }
+    }
+    var allowed = [].concat.apply([], questionPool(step));
+    var ids = allowed.map(function (x) { return x.id; });
+    if (level !== HARD) {
+      z.current = valid && ids.indexOf(saved.current) >= 0 ? saved.current : ids[0];
+      if (z.history.indexOf(z.current) < 0) z.history.push(z.current);
+    }
+    if (valid && Array.isArray(saved.seen)) saved.seen.forEach(function (id) {
+      if (ids.indexOf(id) >= 0 && z.seen.indexOf(id) < 0) z.seen.push(id);
+    });
+    if (level !== HARD && z.seen.indexOf(z.current) < 0) z.seen.push(z.current);
+    return z;
+  }
+  function nextBackup() {
+    var z = state.quiz, groups = questionPool(state.step);
+    function pick(excludePrevious) {
+      for (var g = 0; g < groups.length; g++) {
+        var list = groups[g].filter(function (x) {
+          return z.seen.indexOf(x.id) < 0 && (!excludePrevious || x.id !== z.current);
+        });
+        if (list.length) {
+          // Prefer questions she has not encountered anywhere else in this hunt.
+          var unseen = list.filter(function (x) { return z.history.indexOf(x.id) < 0; });
+          if (unseen.length) list = unseen;
+          return list[Math.floor(Math.random() * list.length)];
+        }
+      }
+      return null;
+    }
+    var next = pick(false);
+    if (next && next.id === z.current) {
+      z.seen.push(next.id);
+      next = pick(true);
+    }
+    if (!next) {
+      z.seen = [];
+      next = pick(true);
+    }
+    if (next) {
+      z.current = next.id;
+      if (z.seen.indexOf(next.id) < 0) z.seen.push(next.id);
+      if (z.history.indexOf(next.id) < 0) z.history.push(next.id);
+    }
+  }
+
+
   var LEVELS = ["The tricky one", "Just for us"];
   // v5 (Dec 30 2026): the digits are no longer in the boxes. After "Found it" on treasures 1-4 the app reveals one code
   // piece. Treasure 5 (Taym's cradle: letter + big gift) reveals none. Pieces are only rendered once collected.
@@ -75,7 +174,7 @@
   // a new browser starts at the landing. Old localStorage progress from v1-v3 is deleted and never resumed.
   try { localStorage.removeItem(KEY); } catch (e) {}
   var state = load();
-  function fresh() { return { v: 2, screen: "avatar", step: 0, level: HARD, lockUntil: 0 }; }
+  function fresh() { return { v: 2, screen: "avatar", step: 0, level: HARD, lockUntil: 0, quiz: newQuiz(0, null) }; }
   // Saved progress is untrusted: v1 had 3 levels (2 = easy) and must never break v2.
   // Anything odd is clamped; unknown shapes start over.
   function load() {
@@ -90,9 +189,11 @@
     var level = Number(s.level) >= 1 ? EASY : HARD;
     var lock = Number(s.lockUntil) || 0;
     if (lock > Date.now() + LOCK_MS) lock = Date.now() + LOCK_MS; // a clock jump can't lock her out
-    return { v: 2, screen: s.screen, step: step, level: level, lockUntil: lock > 0 ? lock : 0 };
+    return { v: 2, screen: s.screen, step: step, level: level, lockUntil: lock > 0 ? lock : 0, quiz: restoreQuiz(s.quiz, step, level) };
   }
   function save() { try { sessionStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+
+  try { if (sessionStorage.getItem(KEY) !== null) save(); } catch (e) {}
 
   var $ = function (id) { return document.getElementById(id); };
   var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -108,7 +209,7 @@
   var SND = (function () {
     var AC = window.AudioContext || window.webkitAudioContext;
     var log = window.__sfxLog = [], t0 = Date.now();
-    var V = "?v=12", DIR = "media/audio/", VDIR = "media/intro/voice/", MUTE_KEY = "safiya-hunt-sound";
+    var V = "?v=13", DIR = "media/audio/", VDIR = "media/intro/voice/", MUTE_KEY = "safiya-hunt-sound";
     var NAMES = ["music-loop", "pop", "correct", "wrong", "tick", "fanfare", "celebrate"];
     var VOICES = ["right", "wrong", "count-1", "count-2", "count-3", "count-4", "count-5", "code-win"];
     var MUSIC = 0.2, DUCK = 0.22, SFX_VOL = { pop: 0.55, tick: 0.35, correct: 0.8, wrong: 0.7, fanfare: 0.75, celebrate: 0.85 };
@@ -477,16 +578,20 @@
   }
 
   function renderQuestion(passive) {
-    var st = STEPS[state.step], q = st.qs[state.level];
+    var q = state.level === HARD ? STEPS[state.step].qs[0] : findQuestion(state.quiz.current);
     $("qcard").style.visibility = "";
     $("q-step").textContent = "Treasure " + (state.step + 1) + " of 5";
     var chip = $("q-level"); chip.textContent = LEVELS[state.level]; chip.className = "chip l" + state.level;
     $("q-text").textContent = q.q;
     var box = $("q-options"); box.innerHTML = ""; box.className = "options";
-    var all = [q.a].concat(q.o), order = shuffle(all), key = state.step + ":" + state.level;
-    // Retrying the same question (wrong on EASY): make sure the order really changes
-    if (lastOrder.key === key) { var n = 0; while (order.join("|") === lastOrder.list && n++ < 20) order = shuffle(all); }
-    if (!passive) lastOrder = { key: key, list: order.join("|") };
+    var all = [q.a].concat(q.o), order = shuffle(all), previous = state.quiz.orders[q.q];
+    // A returning question gets a different answer order, including after a refresh.
+    if (previous) {
+      var n = 0;
+      while (order.join("|") === previous.join("|") && n++ < 20) order = shuffle(all);
+      if (order.join("|") === previous.join("|")) order = order.slice(1).concat(order.slice(0, 1));
+    }
+    if (!passive) { state.quiz.orders[q.q] = order.slice(); save(); }
     order.forEach(function (txt, i) {
       var b = document.createElement("button");
       b.className = "opt"; b.type = "button"; b.setAttribute("role", "listitem");
@@ -498,9 +603,10 @@
     });
     if (!passive) { var pre = new Image(); pre.src = CLUE_PHOTOS[state.step].src; }
     // Hint card + "little nudge" reopen chip: only questions that have a hint (step 4)
+    var hint = state.step === 3 ? q.hint : null;
     var chipBtn = $("nudge-chip"); chipBtn.hidden = true;
-    chipBtn.onclick = q.hint ? function () { openHint(q.hint); } : null;
-    if (!passive && q.hint) hintTimer = setTimeout(function () { openHint(q.hint); chipBtn.hidden = false; }, HINT_DELAY);
+    chipBtn.onclick = hint ? function () { openHint(hint); } : null;
+    if (!passive && hint) hintTimer = setTimeout(function () { openHint(hint); chipBtn.hidden = false; }, HINT_DELAY);
   }
 
   function answer(btn, ok) {
@@ -517,8 +623,9 @@
       SND.sfx("wrong"); SND.voice("wrong");
       var card = $("qcard"); card.classList.remove("shake"); void card.offsetWidth; card.classList.add("shake");
       if (navigator.vibrate) try { navigator.vibrate(120); } catch (e) {}
-      // Wrong on HARD: lock, then EASY. Wrong on EASY: lock, then EASY again, reshuffled.
+      // Wrong answer: choose the next backup now, save it, and show it after the existing lock.
       state.level = EASY;
+      nextBackup();
       state.lockUntil = Date.now() + LOCK_MS; save();
       setTimeout(function () { $("qcard").style.visibility = "hidden"; startLock(); }, 650);
     }
@@ -647,8 +754,8 @@
   // poster is shown instead. When the talk ends, "Let's go, Mama!" appears.
   // The video is paused whenever the landing is left (start, reset, any render) or the page is hidden.
   var IV = $("intro-video"), film = $("film"), ivFailed = false;
-  var LOOP_SRC = "media/intro/taym-dance-loop.mp4?v=12", LOOP_POSTER = "media/intro/taym-dance-poster.jpg?v=12";
-  var TALK_SRC = "media/intro/captain-taym-intro.mp4?v=12", TALK_POSTER = "media/intro/captain-taym-poster.jpg?v=12";
+  var LOOP_SRC = "media/intro/taym-dance-loop.mp4?v=13", LOOP_POSTER = "media/intro/taym-dance-poster.jpg?v=13";
+  var TALK_SRC = "media/intro/captain-taym-intro.mp4?v=13", TALK_POSTER = "media/intro/captain-taym-poster.jpg?v=13";
   var ivMode = "loop", loopBroken = false, switching = false;
   // v6: smooth loop -> talk. Changing the <video> src blanks the frame (cream background, then the talking video's
   // own fade-in from dark, ~0.35 s). So the last loop frame is copied to #film-hold and kept on top until the talk
@@ -888,7 +995,7 @@
     else { state.screen = "code"; save(); render(); }
   });
   $("next-step").addEventListener("click", function () {
-    state.step += 1; state.level = HARD; state.lockUntil = 0; state.screen = "question"; save(); render();
+    state.step += 1; state.level = HARD; state.lockUntil = 0; state.screen = "question"; state.quiz = newQuiz(state.step, state.quiz); save(); render();
     renderPieces(state.step - 1);   // the piece she just got lands on the strip with a little pop
   });
   $("hint-close").addEventListener("click", closeHint);
