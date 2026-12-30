@@ -108,7 +108,7 @@
   var SND = (function () {
     var AC = window.AudioContext || window.webkitAudioContext;
     var log = window.__sfxLog = [], t0 = Date.now();
-    var V = "?v=6", DIR = "media/audio/", VDIR = "media/intro/voice/", MUTE_KEY = "safiya-hunt-sound";
+    var V = "?v=7", DIR = "media/audio/", VDIR = "media/intro/voice/", MUTE_KEY = "safiya-hunt-sound";
     var NAMES = ["music-loop", "pop", "correct", "wrong", "tick", "fanfare", "celebrate"];
     var VOICES = ["right", "wrong", "count-1", "count-2", "count-3", "count-4", "count-5", "code-win"];
     var MUSIC = 0.2, DUCK = 0.22, SFX_VOL = { pop: 0.55, tick: 0.35, correct: 0.8, wrong: 0.7, fanfare: 0.75, celebrate: 0.85 };
@@ -647,8 +647,8 @@
   // poster is shown instead. "Skip to the hunt" is always there; when the talk ends it becomes "Let's go, Mama!".
   // The video is paused whenever the landing is left (skip, start, reset, any render) or the page is hidden.
   var IV = $("intro-video"), film = $("film"), ivFailed = false;
-  var LOOP_SRC = "media/intro/taym-dance-loop.mp4?v=6", LOOP_POSTER = "media/intro/taym-dance-poster.jpg?v=6";
-  var TALK_SRC = "media/intro/captain-taym-intro.mp4?v=6", TALK_POSTER = "media/intro/captain-taym-poster.jpg?v=6";
+  var LOOP_SRC = "media/intro/taym-dance-loop.mp4?v=7", LOOP_POSTER = "media/intro/taym-dance-poster.jpg?v=7";
+  var TALK_SRC = "media/intro/captain-taym-intro.mp4?v=7", TALK_POSTER = "media/intro/captain-taym-poster.jpg?v=7";
   var ivMode = "loop", loopBroken = false, switching = false;
   // v6: smooth loop -> talk. Changing the <video> src blanks the frame (cream background, then the talking video's
   // own fade-in from dark, ~0.35 s). So the last loop frame is copied to #film-hold and kept on top until the talk
@@ -667,8 +667,9 @@
   function releaseHold() {
     clearTimeout(holdTimer); holdTimer = null;
     if (!HOLD || !HOLD.classList.contains("on")) return;
-    HOLD.classList.add("fade");
-    setTimeout(function () { HOLD.classList.remove("on", "fade"); }, 300);
+    // HS-3: drop the held dance frame in one step. A 260 ms fade blended the dance pose over the talking pose
+    // (a see-through double Taym for a few frames); by now the talk is fully bright, so a straight cut is clean.
+    HOLD.classList.remove("on", "fade");
   }
   function watchBright(done) {
     var t0 = Date.now();
@@ -691,7 +692,7 @@
   }
   function loadLoop() {
     ivMode = "loop"; switching = false; SND.duck("talk", false);
-    film.classList.remove("playing", "ended", "talk"); endWarm(); releaseHold();
+    film.classList.remove("playing", "ended", "talk"); endWarm(); releaseHold(); endHoldClear();
     IV.muted = true;
     IV.loop = true; IV.muted = true; IV.defaultMuted = true;
     IV.setAttribute("muted", "");
@@ -746,7 +747,7 @@
     if (!fromLoop && (restart || IV.ended || film.classList.contains("ended"))) {
       endWarm(); film.classList.add("warming");   // keep the end still up while the talk fades in from dark
     }
-    film.classList.remove("ended"); film.classList.add("talk");
+    film.classList.remove("ended"); film.classList.add("talk"); endHoldClear();
     if (fromLoop) {
       switching = true;
       IV.loop = false; IV.poster = TALK_POSTER;
@@ -784,8 +785,25 @@
     if (ivMode !== "talk" || switching || IV.ended || ivFailed) return;
     film.classList.remove("playing"); $("intro-play").hidden = false;
   });
+  // HS-3: the talking intro fades to near-black over its last ~0.45 s (15.53-16.0 s). Just before that fade, lay the
+  // bright end still (taym-end.jpg, frame at 15.30 s) over the video and fade it in, so the end never goes dark.
+  // Sound keeps playing to the natural end; the "ended" handler then shows the same still with the replay button.
+  var END_FADE_AT = 15.45;
+  function endHoldCheck() {
+    if (ivMode !== "talk" || film.classList.contains("ended") || film.classList.contains("endhold")) return;
+    var d = IV.duration;
+    if (!d || !isFinite(d)) return;
+    if (IV.currentTime >= d * (END_FADE_AT / 16)) film.classList.add("endhold");
+  }
+  function endHoldClear() { film.classList.remove("endhold"); }
+  IV.addEventListener("timeupdate", endHoldCheck);
+  (function endHoldLoop() {
+    if (ivMode === "talk" && !IV.paused) endHoldCheck();
+    (window.requestAnimationFrame || function (f) { setTimeout(f, 80); })(endHoldLoop);
+  })();
   IV.addEventListener("ended", function () {
     if (ivMode !== "talk") { if (ivMode === "loop" && !loopBroken) playLoop(); return; }   // loop fallback if loop attr ignored
+    endHoldClear();
     film.classList.remove("playing"); film.classList.add("ended");
     setLabel("Hear Taym again ↺"); $("intro-play").hidden = false;
     introDone(false);

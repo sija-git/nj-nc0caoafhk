@@ -427,12 +427,16 @@ body.vid .title{font-size:24px}
 .film.ended .film-still,.polaroid .film.ended img.film-still{display:block}
 /* v6: replay from the end keeps the end still on top until the talk has faded in from dark */
 .film.warming .film-still,.polaroid .film.warming img.film-still{display:block}
+/* HS-3: just before the talking intro's fade to dark, the bright end still fades in over it (no dark ending) */
+.film.endhold .film-still,.polaroid .film.endhold img.film-still{display:block;animation:endholdin .3s ease-out both}
+@keyframes endholdin{from{opacity:0}to{opacity:1}}
 /* v6: last dance-loop frame, held over the video while the src switches to the talking intro, then faded out */
 .film canvas.film-hold{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;opacity:0;visibility:hidden}
 .film canvas.film-hold.on{opacity:1;visibility:visible}
-.film canvas.film-hold.on.fade{opacity:0;transition:opacity .26s ease-out}
+/* HS-3: the hold is removed in one step (no crossfade), see releaseHold in app.js */
 /* Big play button: over the poster's chest (≈52-76% of the height), never over the subtitle band at the bottom. */
-.film-play{position:absolute;left:50%;top:64%;transform:translate(-50%,-50%);display:inline-flex;align-items:center;gap:9px;white-space:nowrap;
+/* HS-3: was top:64% (over his chest and arms); 72% sits on his legs/clouds so the dance reads, still clear of the caption strip */
+.film-play{position:absolute;left:50%;top:72%;transform:translate(-50%,-50%);display:inline-flex;align-items:center;gap:9px;white-space:nowrap;
   min-height:60px;padding:0 20px 0 9px;border:3px solid var(--ink);border-radius:40px;cursor:pointer;touch-action:manipulation;
   font-family:var(--sans);font-weight:800;font-size:min(19px,calc(var(--fw) * .068));color:var(--ink);background:var(--orange);
   box-shadow:0 0 0 5px var(--paper),5px 7px 0 5px rgba(29,27,51,.55);animation:tapbounce 1.5s ease-in-out .6s infinite}
