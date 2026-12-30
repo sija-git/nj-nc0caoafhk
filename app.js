@@ -108,7 +108,7 @@
   var SND = (function () {
     var AC = window.AudioContext || window.webkitAudioContext;
     var log = window.__sfxLog = [], t0 = Date.now();
-    var V = "?v=7", DIR = "media/audio/", VDIR = "media/intro/voice/", MUTE_KEY = "safiya-hunt-sound";
+    var V = "?v=8", DIR = "media/audio/", VDIR = "media/intro/voice/", MUTE_KEY = "safiya-hunt-sound";
     var NAMES = ["music-loop", "pop", "correct", "wrong", "tick", "fanfare", "celebrate"];
     var VOICES = ["right", "wrong", "count-1", "count-2", "count-3", "count-4", "count-5", "code-win"];
     var MUSIC = 0.2, DUCK = 0.22, SFX_VOL = { pop: 0.55, tick: 0.35, correct: 0.8, wrong: 0.7, fanfare: 0.75, celebrate: 0.85 };
@@ -259,7 +259,7 @@
       if (master) ramp(master.gain, muted ? 0 : 1, 0.15);
       if (muted) stopVoices();
     }
-    // First gesture anywhere (Tap to hear me, Skip, any button, the title...) unlocks audio and starts the music.
+    // First gesture anywhere (Tap to hear me, any button, the title...) unlocks audio and starts the music.
     ["pointerdown", "touchend", "click", "keydown"].forEach(function (ev) {
       document.addEventListener(ev, function () { if (!ctx || ctx.state !== "running") unlock(); }, { capture: true, passive: true });
     });
@@ -282,7 +282,7 @@
       muted: function () { return muted; }, setMuted: setMuted };
   })();
 
-  // Pop on every button tap (answers, Skip, Start, Found it, Unlock, hint chips...). The sound toggle pops itself.
+  // Pop on every button tap (answers, Start, Found it, Unlock, hint chips...). The sound toggle pops itself.
   document.addEventListener("click", function (e) {
     var b = e.target && e.target.closest && e.target.closest("button");
     if (b && b.id !== "snd-toggle") SND.sfx("pop");
@@ -644,11 +644,11 @@
   // "Tap to hear me, Mama!" button. The tap is the user gesture: the SAME <video> switches to the talking intro
   // (captain-taym-intro.mp4) and plays it from 0 with sound, all inside that tap. If muted autoplay is blocked
   // (e.g. Low Power Mode) the loop's poster stays with the same button. If the loop can't load, the talking
-  // poster is shown instead. "Skip to the hunt" is always there; when the talk ends it becomes "Let's go, Mama!".
-  // The video is paused whenever the landing is left (skip, start, reset, any render) or the page is hidden.
+  // poster is shown instead. When the talk ends, "Let's go, Mama!" appears.
+  // The video is paused whenever the landing is left (start, reset, any render) or the page is hidden.
   var IV = $("intro-video"), film = $("film"), ivFailed = false;
-  var LOOP_SRC = "media/intro/taym-dance-loop.mp4?v=7", LOOP_POSTER = "media/intro/taym-dance-poster.jpg?v=7";
-  var TALK_SRC = "media/intro/captain-taym-intro.mp4?v=7", TALK_POSTER = "media/intro/captain-taym-poster.jpg?v=7";
+  var LOOP_SRC = "media/intro/taym-dance-loop.mp4?v=8", LOOP_POSTER = "media/intro/taym-dance-poster.jpg?v=8";
+  var TALK_SRC = "media/intro/captain-taym-intro.mp4?v=8", TALK_POSTER = "media/intro/captain-taym-poster.jpg?v=8";
   var ivMode = "loop", loopBroken = false, switching = false;
   // v6: smooth loop -> talk. Changing the <video> src blanks the frame (cream background, then the talking video's
   // own fade-in from dark, ~0.35 s). So the last loop frame is copied to #film-hold and kept on top until the talk
@@ -682,15 +682,16 @@
   function endWarm() { clearTimeout(warmTimer); warmTimer = null; film.classList.remove("warming"); }
   function setLabel(t) { $("intro-play-label").textContent = t; }
   function introDone(failed) {
-    $("av-skip").hidden = true; $("av-start").hidden = false;
+    $("av-start").hidden = false;
     $("av-start").classList.toggle("ready", !failed);
   }
   function showLoopButton() {
     $("intro-play").hidden = false;
-    $("av-skip").hidden = false; $("av-start").hidden = true;
+    $("av-start").hidden = true;
     $("av-start").classList.remove("ready");
   }
   function loadLoop() {
+    resetIntroWatch(); introBlocked = false;
     ivMode = "loop"; switching = false; SND.duck("talk", false);
     film.classList.remove("playing", "ended", "talk"); endWarm(); releaseHold(); endHoldClear();
     IV.muted = true;
@@ -724,7 +725,7 @@
     playLoop();
   }
   function stopIntro() { try { if (!IV.paused) IV.pause(); } catch (e) {} talkDuck(); }
-  // Music ducks while Taym's talking intro plays (his own sound) and comes back when it ends, pauses, is skipped or left.
+  // Music ducks while Taym's talking intro plays (his own sound) and comes back when it ends, pauses or is left.
   function talkDuck() { SND.duck("talk", ivMode === "talk" && !IV.paused && !IV.ended && state.screen === "avatar"); }
   ["play", "playing", "pause", "ended", "emptied", "error"].forEach(function (ev) { IV.addEventListener(ev, talkDuck); });
   function introFail() {
@@ -763,12 +764,18 @@
     if (held) { clearTimeout(holdTimer); watchBright(function () { releaseHold(); }); }
     if (film.classList.contains("warming")) { clearTimeout(warmTimer); watchBright(function () { endWarm(); }); }
     $("intro-play").hidden = true;
-    $("av-skip").hidden = false; $("av-start").hidden = true;
-    var p = IV.play();
+    $("av-start").hidden = true;
+    resetIntroWatch(); introBlocked = false;
+    var p;
+    try { p = IV.play(); }
+    catch (e) { switching = false; introFail(); return; }
     switching = false;
     if (p && p.catch) p.catch(function (err) {
       if (err && err.name === "NotSupportedError") introFail();
-      else if (!ivFailed && IV.paused) { $("intro-play").hidden = false; setLabel("Tap to hear me, Mama!"); }
+      else if (!ivFailed && IV.paused) {
+        if (!err || err.name !== "AbortError") introBlocked = true;
+        $("intro-play").hidden = false; setLabel("Tap to hear me, Mama!");
+      }
     });
   }
   function onTap() {
@@ -801,14 +808,41 @@
     if (ivMode === "talk" && !IV.paused) endHoldCheck();
     (window.requestAnimationFrame || function (f) { setTimeout(f, 80); })(endHoldLoop);
   })();
-  IV.addEventListener("ended", function () {
+  IV.addEventListener("ended", finishTalk);
+  function finishTalk() {
     if (ivMode !== "talk") { if (ivMode === "loop" && !loopBroken) playLoop(); return; }   // loop fallback if loop attr ignored
     endHoldClear();
     film.classList.remove("playing"); film.classList.add("ended");
     setLabel("Hear Taym again ↺"); $("intro-play").hidden = false;
     introDone(false);
-  });
+  }
   IV.addEventListener("error", introFail);
+
+  // Without a way to bypass the intro, offer the normal ending if the video cannot load or stops progressing.
+  var introWatchTime = -1, introProgressAt = Date.now(), introBlocked = false;
+  function resetIntroWatch() {
+    introWatchTime = IV.currentTime;
+    introProgressAt = Date.now();
+  }
+  setInterval(function () {
+    if (state.screen !== "avatar" || ivFailed || document.hidden) { resetIntroWatch(); return; }
+    if (ivMode === "loop") {
+      if (IV.readyState >= 1 || IV.currentTime !== introWatchTime) { resetIntroWatch(); return; }
+      if (Date.now() - introProgressAt >= 15000 && $("av-start").hidden) introDone(true);
+      return;
+    }
+    if (film.classList.contains("ended")) { resetIntroWatch(); return; }
+    if (IV.ended) { finishTalk(); return; }
+    if (!IV.paused && IV.currentTime !== introWatchTime) {
+      introBlocked = false; resetIntroWatch(); return;
+    }
+    if (IV.paused && !introBlocked) { resetIntroWatch(); return; }
+    if (Date.now() - introProgressAt >= 12000 && $("av-start").hidden) {
+      var d = IV.duration;
+      if (d && isFinite(d) && IV.currentTime >= d - 0.25) finishTalk();
+      else { releaseHold(); endWarm(); introDone(true); }
+    }
+  }, 500);
   IV.addEventListener("click", function () {
     if (ivMode === "loop") { hearTalk(true); return; }
     if (IV.paused) hearTalk(IV.ended); else IV.pause();
@@ -847,7 +881,6 @@
   }
 
   // ---------- Events ----------
-  $("av-skip").addEventListener("click", leaveLanding);
   $("av-start").addEventListener("click", leaveLanding);
   $("start").addEventListener("click", function () { state = fresh(); state.screen = "question"; save(); render(); });
   $("found").addEventListener("click", function () {

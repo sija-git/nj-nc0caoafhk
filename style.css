@@ -449,11 +449,10 @@ body.vid .title{font-size:24px}
 .film-fail{position:absolute;left:10px;right:10px;bottom:16%;margin:0;padding:10px 12px;font-family:var(--hand);font-size:21px;line-height:1.15;color:var(--ink);
   background:var(--paper);border:2.5px solid var(--ink);border-radius:12px;box-shadow:3px 4px 0 var(--ink)}
 .film-fail[hidden]{display:none}
-/* Skip (always there) and Start share one slot, so the page never jumps when the video ends. */
+/* Reserve space for the Start button, so the page never jumps when the video ends. */
 .land-actions{width:100%;min-height:64px;display:grid;place-items:center}
 .land-actions>.btn{grid-area:1/1}
 .land-actions>[hidden]{display:none}
-#av-skip{min-height:52px;font-size:17px;padding:0 22px}
 #av-start{width:100%}
 #av-start.ready{animation:letsgo .6s cubic-bezier(.2,1.4,.4,1) both,glow 2.6s ease-in-out .8s infinite}
 @keyframes letsgo{from{opacity:0;translate:0 14px}}
