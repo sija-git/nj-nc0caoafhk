@@ -108,7 +108,7 @@
   var SND = (function () {
     var AC = window.AudioContext || window.webkitAudioContext;
     var log = window.__sfxLog = [], t0 = Date.now();
-    var V = "?v=11", DIR = "media/audio/", VDIR = "media/intro/voice/", MUTE_KEY = "safiya-hunt-sound";
+    var V = "?v=12", DIR = "media/audio/", VDIR = "media/intro/voice/", MUTE_KEY = "safiya-hunt-sound";
     var NAMES = ["music-loop", "pop", "correct", "wrong", "tick", "fanfare", "celebrate"];
     var VOICES = ["right", "wrong", "count-1", "count-2", "count-3", "count-4", "count-5", "code-win"];
     var MUSIC = 0.2, DUCK = 0.22, SFX_VOL = { pop: 0.55, tick: 0.35, correct: 0.8, wrong: 0.7, fanfare: 0.75, celebrate: 0.85 };
@@ -647,8 +647,8 @@
   // poster is shown instead. When the talk ends, "Let's go, Mama!" appears.
   // The video is paused whenever the landing is left (start, reset, any render) or the page is hidden.
   var IV = $("intro-video"), film = $("film"), ivFailed = false;
-  var LOOP_SRC = "media/intro/taym-dance-loop.mp4?v=11", LOOP_POSTER = "media/intro/taym-dance-poster.jpg?v=11";
-  var TALK_SRC = "media/intro/captain-taym-intro.mp4?v=11", TALK_POSTER = "media/intro/captain-taym-poster.jpg?v=11";
+  var LOOP_SRC = "media/intro/taym-dance-loop.mp4?v=12", LOOP_POSTER = "media/intro/taym-dance-poster.jpg?v=12";
+  var TALK_SRC = "media/intro/captain-taym-intro.mp4?v=12", TALK_POSTER = "media/intro/captain-taym-poster.jpg?v=12";
   var ivMode = "loop", loopBroken = false, switching = false;
   // v6: smooth loop -> talk. Changing the <video> src blanks the frame (cream background, then the talking video's
   // own fade-in from dark, ~0.35 s). So the last loop frame is copied to #film-hold and kept on top until the talk
